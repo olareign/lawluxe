@@ -1,3 +1,3 @@
 export default function AboutPage() {
-  return <div>About — coming in Phase 3</div>
+  return <div className="min-h-screen bg-brand-cream" />
 }

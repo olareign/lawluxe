@@ -18,12 +18,7 @@ const dmSans = DM_Sans({
 
 export const metadata: Metadata = {
   title:       'Lawluxe Nails — Luxury Custom Nails',
-  description: 'Shop custom press-on nails, nail kits, and book nail services. Premium nail care in Nigeria.',
-  openGraph: {
-    title:       'Lawluxe Nails',
-    description: 'Luxury custom nails. Shop press-ons, book services.',
-    type:        'website',
-  },
+  description: 'Premium nail care and custom nail designs in Nigeria.',
 }
 
 export default function RootLayout({

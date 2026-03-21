@@ -1,11 +1,11 @@
 import type { CartItem } from '@/types'
 
 interface OrderSummary {
-  items:          CartItem[]
-  totalPrice:     number
-  customerName:   string
-  customerPhone:  string
-  orderNumber:    string
+  items:         CartItem[]
+  totalPrice:    number
+  customerName:  string
+  customerPhone: string
+  orderNumber:   string
 }
 
 export function buildWhatsAppURL(order: OrderSummary): string {
@@ -16,7 +16,8 @@ export function buildWhatsAppURL(order: OrderSummary): string {
       const optionStr = Object.entries(item.selectedOptions)
         .map(([key, val]) => `${key}: ${val}`)
         .join(' | ')
-      return `• ${item.quantity}x ${item.product.name}\n  → ${optionStr}`
+      const line = `• ${item.quantity}x ${item.product.name}`
+      return optionStr ? `${line}\n  → ${optionStr}` : line
     })
     .join('\n\n')
 

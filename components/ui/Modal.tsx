@@ -1,1 +1,3 @@
-export default function Component() { return null }
+export default function Modal() {
+  return null
+}

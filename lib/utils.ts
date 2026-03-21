@@ -1,14 +1,9 @@
-export function formatPrice(amount: number): string {
-  return `₦${amount.toLocaleString('en-NG')}`
+export function cn(...classes: (string | undefined | false | null)[]): string {
+  return classes.filter(Boolean).join(' ')
 }
 
-export function generateSlug(str: string): string {
-  return str
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\s-]/g, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-')
+export function formatPrice(amount: number): string {
+  return `₦${amount.toLocaleString('en-NG')}`
 }
 
 export function truncate(str: string, maxChars: number): string {
@@ -25,6 +20,15 @@ export function getInitials(name: string): string {
     .slice(0, 2)
 }
 
-export function cn(...classes: (string | undefined | false | null)[]): string {
-  return classes.filter(Boolean).join(' ')
+export function generateSlug(str: string): string {
+  return str
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+}
+
+export function generateReference(prefix: string, count: number): string {
+  return `${prefix}-${String(count + 1).padStart(5, '0')}`
 }
