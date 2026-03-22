@@ -29,7 +29,9 @@ export async function middleware(req: NextRequest) {
   // Booking: requires any logged-in user
   if (pathname.startsWith('/booking')) {
     if (!token) {
-      return NextResponse.redirect(new URL(`/login?next=${pathname}`, req.url))
+      const url = new URL('/login', req.url)
+      url.searchParams.set('next', pathname)
+      return NextResponse.redirect(url)
     }
   }
 

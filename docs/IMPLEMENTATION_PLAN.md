@@ -1,56 +1,67 @@
 # Lawluxe Nails — Implementation Plan
-**Version 3.0 — Fresh Start**
+**Version 4.0 — Updated after Phase 2B + 2C**
 
 ---
 
-## Critical Rules (Learned from Previous Failures)
+## Critical Rules (Non-Negotiable)
 
-Before any agent touches this project, these rules are non-negotiable:
-
-1. **Next.js 15.x only.** Run `pnpm create next-app@15` — not latest, not 16.x
-2. **Tailwind CSS 3.4.x only.** Install `tailwindcss@3.4.17` — never v4
-3. **Never use `@apply` in CSS files.** All styles go in `className` props in JSX
-4. **Never use `next/image` for local paths that don't exist.** Use `<img>` for Cloudinary URLs, `<div>` placeholders for missing local images
-5. **`searchParams` and `params` must be `awaited`** in Next.js 15 App Router pages
-6. **`useSearchParams()` requires a `<Suspense>` boundary** around the component using it
-7. **Delete `app/page.tsx`** — homepage lives at `app/(public)/page.tsx` only
-8. **`app/(public)/layout.tsx` must wrap `<main>` with `pt-16`** to offset the fixed navbar
-9. **All components using hooks must have `'use client'` as the first line**
-10. **`MallocStackLogging` lines in terminal are macOS noise** — not errors, ignore them
+1. **Next.js 15.x only** — `pnpm create next-app@15`, never `@latest`
+2. **Tailwind CSS 3.4.17 only** — never v4, always downgrade after scaffold
+3. **Never use `@apply` in CSS** — all styles in JSX `className` props
+4. **Never use `next/image` with local paths that don't exist** — use `<img>` for Cloudinary/Unsplash, `<div>` for missing
+5. **`searchParams` and `params` must be `await`ed** in Next.js 15 page components
+6. **`useSearchParams()` requires `<Suspense>`** around the component that calls it
+7. **`app/page.tsx` must not exist** — homepage lives at `app/(public)/page.tsx` only
+8. **`app/(public)/layout.tsx` must have `<main className="pt-16">`** — navbar is 64px fixed
+9. **`'use client'` must be the first line** of every component using React hooks
+10. **`MallocStackLogging` in terminal is macOS noise** — ignore it
+11. **Use `pnpm` only** — never npm or yarn
+12. **`postcss.config.js` must be `.js` not `.mjs`**
 
 ---
 
-## Folder Structure
+## Complete Folder Structure
 
 ```
 app/
-  (public)/               ← Public-facing pages (no auth required)
-    layout.tsx            ← Navbar + Footer + pt-16 offset
-    page.tsx              ← Homepage (9 sections)
+  (public)/
+    layout.tsx              ← Navbar + Footer + pt-16
+    page.tsx                ← Homepage (9 sections)
     shop/
-      page.tsx            ← Shop listing
+      page.tsx              ← Shop listing + category filter
       [slug]/
-        page.tsx          ← Product detail
+        page.tsx            ← Product detail
     cart/
-      page.tsx            ← Cart + WhatsApp order
+      page.tsx              ← Cart + WhatsApp order
     booking/
-      page.tsx            ← Booking (login required)
+      page.tsx              ← Booking (login required, server component)
     gallery/
-      page.tsx            ← Gallery grid
+      page.tsx              ← Masonry gallery + lightbox
     about/
-      page.tsx            ← About page
-  (auth)/                 ← Customer auth pages (no navbar/footer)
-    layout.tsx            ← Minimal layout
+      page.tsx              ← Brand story + specialists + values
+    services/
+      page.tsx              ← Services page (DB-driven)   ← NEW
+    reviews/
+      page.tsx              ← Reviews/testimonials page   ← NEW
+    faq/
+      page.tsx              ← FAQ accordion page          ← NEW
+    location/
+      page.tsx              ← Map + address + hours       ← NEW
+    pricing/
+      page.tsx              ← Full pricing page (DB-driven) ← NEW
+
+  (auth)/
+    layout.tsx              ← Minimal centred layout (no nav/footer)
     login/
-      page.tsx            ← Customer login
+      page.tsx              ← Customer login
     register/
-      page.tsx            ← Customer register
+      page.tsx              ← Customer register
 
   admin/
-    layout.tsx            ← Admin sidebar + session check
+    layout.tsx              ← Session check + sidebar shell
     login/
-      page.tsx            ← Admin login (separate from customer)
-    page.tsx              ← Dashboard
+      page.tsx              ← Admin login
+    page.tsx                ← Dashboard with stats
     products/
       page.tsx
     orders/
@@ -59,19 +70,27 @@ app/
       page.tsx
     schedule/
       page.tsx
-    pricing/
-      page.tsx
     gallery/
       page.tsx
     specialists/
       page.tsx
     testimonials/
       page.tsx
+    services/
+      page.tsx              ← NEW
+    pricing/
+      page.tsx              ← NEW
+    faqs/
+      page.tsx              ← NEW
+    location/
+      page.tsx              ← NEW
 
   api/
     auth/
       [...nextauth]/
-        route.ts          ← NextAuth handler (handles both customer + admin)
+        route.ts
+    register/
+      route.ts              ← Customer registration
     products/
       route.ts
       [id]/route.ts
@@ -93,12 +112,21 @@ app/
     testimonials/
       route.ts
       [id]/route.ts
+    services/
+      route.ts              ← NEW
+      [id]/route.ts         ← NEW
+    pricing/
+      route.ts              ← NEW
+      [id]/route.ts         ← NEW
+    faqs/
+      route.ts              ← NEW
+      [id]/route.ts         ← NEW
+    location/
+      route.ts              ← NEW
     upload/
       route.ts
-    register/
-      route.ts            ← Customer registration endpoint
 
-  layout.tsx              ← Root layout (fonts + globals.css only)
+  layout.tsx                ← Root layout (fonts + globals.css)
   globals.css
 
 components/
@@ -109,8 +137,8 @@ components/
     Spinner.tsx
     Modal.tsx
   layout/
-    Navbar.tsx            ← 'use client' — scroll + cart count + mobile drawer
-    Footer.tsx
+    Navbar.tsx              ← 'use client' — scroll, More dropdown, mobile drawer, cart count
+    Footer.tsx              ← 4-column dark navy footer
   home/
     HeroSection.tsx
     FeaturesStrip.tsx
@@ -123,330 +151,323 @@ components/
     TestimonialsSection.tsx
   shop/
     ProductCard.tsx
-    CategoryFilter.tsx    ← 'use client' — useSearchParams
-    CustomisationPicker.tsx  ← 'use client'
+    CategoryFilter.tsx      ← 'use client' + useSearchParams
+    CustomisationPicker.tsx ← 'use client'
   cart/
-    CartItem.tsx          ← 'use client'
-    WhatsAppButton.tsx    ← 'use client'
+    CartItem.tsx            ← 'use client'
+    WhatsAppButton.tsx      ← 'use client'
   booking/
-    BookingForm.tsx       ← 'use client'
-    SlotPicker.tsx        ← 'use client'
+    BookingForm.tsx         ← 'use client'
+    SlotPicker.tsx          ← 'use client'
   gallery/
-    GalleryGrid.tsx       ← 'use client' (lightbox)
+    GalleryGrid.tsx         ← 'use client' (lightbox)
+  faq/
+    FaqAccordion.tsx        ← 'use client' (accordion open/close)  ← NEW
   shared/
-    CollageImageBlock.tsx
+    CollageImageBlock.tsx   ← accepts backSrc/frontSrc props
     SpecialistCard.tsx
     TestimonialCard.tsx
     StarRating.tsx
   admin/
-    AdminSidebar.tsx      ← 'use client'
+    AdminSidebar.tsx        ← 'use client'
     DataTable.tsx
-    ImageUploader.tsx     ← 'use client'
-    ProductForm.tsx       ← 'use client'
+    ImageUploader.tsx       ← 'use client'
+    ProductForm.tsx         ← 'use client'
     BookingStatusBadge.tsx
     OrderStatusBadge.tsx
 
 lib/
-  supabase.ts             ← Client-side Supabase (anon key)
-  supabase-server.ts      ← Server-side Supabase (service role key)
-  auth.ts                 ← NextAuth options (customer + admin providers)
-  cloudinary.ts           ← Cloudinary SDK config + signed upload
-  whatsapp.ts             ← buildWhatsAppURL()
-  utils.ts                ← cn(), formatPrice(), truncate(), getInitials(), generateSlug()
+  supabase.ts               ← All public read functions (anon key)
+  supabase-server.ts        ← Server writes (service role key)
+  auth.ts                   ← NextAuth options
+  cloudinary.ts             ← Cloudinary SDK + signed upload
+  whatsapp.ts               ← buildWhatsAppURL()
+  utils.ts                  ← cn, formatPrice, truncate, getInitials, generateSlug, generateReference
+  images.ts                 ← All fallback Unsplash image URLs  ← NEW
 
 store/
-  cart.ts                 ← Zustand store + localStorage persist
+  cart.ts                   ← Zustand + localStorage persist
 
 types/
-  index.ts                ← All TypeScript interfaces
+  index.ts                  ← All TypeScript interfaces (includes Service, FAQ, ServicePrice, LocationSettings, OpeningHour)
 
-middleware.ts             ← Protects /admin/* routes only
+middleware.ts               ← Protects /admin/* and /booking
 next.config.ts
 tailwind.config.ts
-postcss.config.js         ← MUST be .js not .mjs
+postcss.config.js           ← MUST be .js not .mjs
 ```
 
 ---
 
-## Phase 1 — Foundation Setup
+## Phase 1 — Foundation ✅ COMPLETE
 
-**Goal:** Project runs at localhost:3000, Supabase tables exist, admin auth works, Vercel is live.
+**Deliverable:** localhost:3000 cream background, `/admin/login` working, 10 Supabase tables created, admin user seeded, Vercel live.
 
-### Tasks
-
-**1.1 Scaffold**
-```bash
-pnpm create next-app@15 . \
-  --typescript --tailwind --app \
-  --src-dir=false --import-alias="@/*" --no-git
-```
-Confirm `package.json` shows `"next": "^15.x.x"`.
-
-**1.2 Install dependencies**
-```bash
-pnpm add @supabase/supabase-js next-auth@4 zustand cloudinary lucide-react yet-another-react-lightbox bcryptjs
-pnpm add -D @types/bcryptjs
-```
-
-**1.3 Fix Tailwind to v3**
-```bash
-pnpm remove tailwindcss @tailwindcss/postcss
-pnpm add -D tailwindcss@3.4.17 postcss autoprefixer
-```
-
-Create `postcss.config.js` (`.js` not `.mjs`):
-```js
-module.exports = {
-  plugins: { tailwindcss: {}, autoprefixer: {} }
-}
-```
-Delete `postcss.config.mjs` if it exists.
-
-**1.4 Write `tailwind.config.ts`** — see Section: Tailwind Config
-
-**1.5 Write `app/globals.css`** — see Section: Global CSS
-
-**1.6 Write `app/layout.tsx`** — root layout with Playfair Display + DM Sans font variables
-
-**1.7 Write `types/index.ts`** — all interfaces
-
-**1.8 Write all `lib/` files** — utils, supabase, supabase-server, auth, cloudinary, whatsapp
-
-**1.9 Write `store/cart.ts`** — Zustand with localStorage persist
-
-**1.10 Write `middleware.ts`** — protects `/admin/*` only (NOT `/booking`)
-
-**1.11 Build the folder structure** — create all placeholder files
-
-**1.12 Wire NextAuth**
+Key files written:
+- `tailwind.config.ts`, `postcss.config.js`, `globals.css`, `app/layout.tsx`
+- `next.config.ts`, `middleware.ts`, `lib/auth.ts`
+- `types/index.ts`, all `lib/` files, `store/cart.ts`
 - `app/api/auth/[...nextauth]/route.ts`
-- Two providers: `customer` credentials + `admin` credentials
-- Customer checks `customers` table, admin checks `admin_users` table
-
-**1.13 Build admin login page** (`app/admin/login/page.tsx`)
-
-**1.14 Build admin layout** (`app/admin/layout.tsx`) — server component, checks session, redirects to `/admin/login`
-
-**1.15 Write `.env.local`** template
-
-**1.16 First compile check** — `pnpm dev` must start clean with cream background
-
-**1.17 Supabase setup** — run SQL migration, seed admin user
-
-**1.18 Cloudinary setup** — create `lawluxe_products` upload preset with watermark
-
-**1.19 GitHub + Vercel** — push, deploy, set env vars
-
-**Deliverable:** `localhost:3000` loads with cream background. `/admin/login` works. Supabase tables exist. Vercel URL is live.
+- `app/admin/login/page.tsx`, `app/admin/layout.tsx`
 
 ---
 
-## Phase 2 — Homepage + Shop + Cart
+## Phase 2 — Homepage + Shop + Cart ✅ COMPLETE
 
-**Goal:** Full homepage, shop, product detail, cart, and WhatsApp order flow working end to end.
+**Deliverable:** Full homepage (9 sections), shop with filter, product detail with customisation, cart with WhatsApp order flow working end to end.
 
-### Tasks
+Key files written:
+- All `components/ui/` primitives
+- `components/layout/Navbar.tsx` (expanded in 2C), `components/layout/Footer.tsx` (4-col in 2C)
+- All `components/home/` sections
+- `components/shared/CollageImageBlock.tsx`, `SpecialistCard.tsx`, `TestimonialCard.tsx`, `StarRating.tsx`
+- `app/(public)/layout.tsx`, `app/(public)/page.tsx`
+- `app/(public)/shop/page.tsx`, `app/(public)/shop/[slug]/page.tsx`
+- `app/(public)/cart/page.tsx`
+- `app/api/orders/route.ts`
 
-**2.1 Build UI primitives**
-- `components/ui/Button.tsx` — 3 variants (primary, secondary, ghost), 3 sizes
-- `components/ui/Input.tsx` — label, error, helper
-- `components/ui/Badge.tsx` — press-on / service / custom / kit variants
-- `components/ui/Spinner.tsx`
+## Phase 2B — Design Optimisation ✅ COMPLETE
 
-**2.2 Build layout components**
-- `components/layout/Navbar.tsx` (`'use client'`) — fixed, cream bg, scroll shadow, hamburger on mobile, cart count badge
-- `components/layout/Footer.tsx` — dark navy, 3 columns
-- `app/(public)/layout.tsx` — wraps children with Navbar + `<main className="pt-16">` + Footer
+**Deliverable:** Homepage matches reference design, real Unsplash fallback images, layout refinements.
 
-**2.3 Build shared components**
-- `components/shared/CollageImageBlock.tsx` — two overlapping `<div>` placeholders (no local images yet)
-- `components/shared/SpecialistCard.tsx`
-- `components/shared/TestimonialCard.tsx` — always 5 gold stars
-- `components/shared/StarRating.tsx`
+Key files written/updated:
+- `lib/images.ts` — central fallback image constants
+- Updated: `HeroSection`, `CollageImageBlock`, `PricingTable`, `FeaturedProducts`, `GalleryTeaser`, `SpecialistsSection`, `TestimonialsSection`, `ServicesSection`, `FeaturesStrip`
 
-**2.4 Build homepage sections** (in order, mount each in `page.tsx` before moving to next)
-- `HeroSection` — placeholder `<div>` for image, no `next/image` with local paths
-- `FeaturesStrip` — static, dark navy
-- `AboutSection` — uses `CollageImageBlock`
-- `ServicesSection` — 4 static cards
-- `PricingTable` — static prices, `<div>` placeholders for thumbnails
-- `FeaturedProducts` — `<img>` for Cloudinary URLs, hidden if empty
-- `GalleryTeaser` — `<img>` for Cloudinary URLs, skeleton placeholders if empty
-- `SpecialistsSection` — hidden if empty
-- `TestimonialsSection` — hidden if empty
+## Phase 2C — Navbar Expansion + New Pages ✅ COMPLETE
 
-**2.5 Assemble `app/(public)/page.tsx`**
-- Delete `app/page.tsx` first
-- `Promise.allSettled` for all data fetches
-- Each section gets empty-state fallback
+**Deliverable:** 6 new nav pages, expanded navbar with "More" dropdown, 4 new Supabase tables seeded.
 
-**2.6 Build shop**
-- `CategoryFilter` (client) — wrapped in `<Suspense>` on shop page
-- `ProductCard` — square `aspect-square` image
-- `app/(public)/shop/page.tsx` — `searchParams` must be `await`ed
-
-**2.7 Build product detail**
-- `CustomisationPicker` (client) — options update price dynamically
-- `app/(public)/shop/[slug]/page.tsx` — `params` must be `await`ed
-
-**2.8 Build cart**
-- `CartItem` (client)
-- `WhatsAppButton` (client) — validates → saves to Supabase → opens WhatsApp → clears cart
-- `app/(public)/cart/page.tsx` (client page)
-
-**2.9 API routes**
-- `POST /api/orders` — save order, return order number
-- `GET /api/orders` — admin use
-
-**2.10 Build check** — `pnpm tsc --noEmit` then `pnpm run build`
-
-**Deliverable:** Full homepage renders. Shop, product detail, and cart work end to end. WhatsApp order flow completes without errors.
+Key files written:
+- Updated `Navbar.tsx` — primary links, More dropdown, mobile drawer
+- Updated `Footer.tsx` — 4-column layout
+- `app/(public)/services/page.tsx`
+- `app/(public)/reviews/page.tsx`
+- `app/(public)/faq/page.tsx` + `components/faq/FaqAccordion.tsx`
+- `app/(public)/location/page.tsx`
+- `app/(public)/pricing/page.tsx`
+- `app/api/services/`, `app/api/faqs/`, `app/api/pricing/`, `app/api/location/` routes
+- Admin stub pages: `/admin/services`, `/admin/faqs`, `/admin/pricing`, `/admin/location`
+- SQL: `services`, `faqs`, `service_prices`, `location_settings` tables + seed data
+- Updated `types/index.ts` with Service, FAQ, ServicePrice, LocationSettings, OpeningHour
+- Updated `lib/supabase.ts` with getServices, getFAQs, getServicePrices, getLocationSettings
 
 ---
 
 ## Phase 3 — Auth + Booking + Gallery + About
 
-**Goal:** Customer registration + login working. Booking page protected. Gallery and About pages live.
+**Goal:** Customer register/login working. Booking page fully functional. Gallery with lightbox. About page complete.
 
 ### Tasks
 
-**3.1 Build customer auth**
-- `POST /api/register` — hash password with bcrypt, insert into `customers` table
-- `app/(auth)/register/page.tsx` — name, email, password, confirm password form
-- `app/(auth)/login/page.tsx` — email, password, redirect to `?next` param after login
-- `app/(auth)/layout.tsx` — minimal layout (no navbar/footer)
+**3.1 Build `app/(auth)/layout.tsx`**
+- Minimal layout: cream bg, centred card, no navbar/footer
 
-**3.2 Update NextAuth config**
-- Add customer credentials provider: checks `customers` table
-- Keep admin credentials provider: checks `admin_users` table
-- Use `role` field in JWT to distinguish customer vs admin session
+**3.2 Build `app/api/register/route.ts`**
+- Hash password (bcrypt, 12 rounds)
+- Check duplicate email in `customers` table
+- Insert new customer, return `{ ok: true }`
 
-**3.3 Update middleware**
-- `/admin/*` → requires admin session
-- `/booking` → requires customer session (redirect to `/login?next=/booking`)
+**3.3 Build `app/(auth)/register/page.tsx`**
+- Fields: Full Name, Email, Password, Confirm Password
+- Client validation: password match, min 8 chars
+- On success: auto signIn('customer') → redirect to `/booking`
+- On duplicate email: show server error message
 
-**3.4 Build booking page**
-- `SlotPicker` (client) — date tabs + time grid
-- `BookingForm` (client) — service picker, name, phone, notes
-- `app/(public)/booking/page.tsx` — server component checks session, redirects if not authenticated
-- `POST /api/bookings` — creates booking, marks slot unavailable (use Supabase transaction)
-- `GET /api/slots` — returns available slots
+**3.4 Build `app/(auth)/login/page.tsx`**
+- `useSearchParams` → wrapped in `<Suspense>` at page level
+- Reads `?next` param for post-login redirect
+- Shows contextual subtitle when `?next=/booking`
+- Shows success banner when `?registered=1`
+- signIn('customer') → redirect to `next` param
 
-**3.5 Build gallery page**
-- `GalleryGrid` (client) — masonry layout, lightbox with `yet-another-react-lightbox`
-- `app/(public)/gallery/page.tsx` — fetches all gallery images server-side
+**3.5 Verify auth middleware**
+- `/booking` unauthenticated → `/login?next=/booking`
+- `/admin/*` without admin role → `/admin/login`
+- Confirm middleware.ts matcher covers both patterns
 
-**3.6 Build about page**
-- Brand story, specialists grid, service cards, CTAs
-- `app/(public)/about/page.tsx`
+**3.6 Build `app/api/slots/route.ts`**
+- GET: returns all available slots from today onwards
+- POST: admin only — create new slot
 
-**3.7 Build check and commit**
+**3.7 Build `app/api/bookings/route.ts`**
+- POST: requires session, generates LLX-XXXXX reference, inserts booking, marks slot unavailable
+- GET: admin only — returns all bookings with slot data
 
-**Deliverable:** Customer can register, log in, and book an appointment. Guest users are redirected to login when they try to book. Gallery and About pages are live.
+**3.8 Build `components/booking/SlotPicker.tsx`** (`'use client'`)
+- Groups slots by date
+- Scrollable date tab row (styled per design system §7.11)
+- Time slot grid below active date tab
+- Empty state message if no slots available
+
+**3.9 Build `components/booking/BookingForm.tsx`** (`'use client'`)
+- Step 1: Service selector (4 radio-style cards)
+- Step 2: SlotPicker
+- Step 3: Name (pre-filled from session), phone, notes textarea
+- Sticky right column: live summary card + Confirm Booking button
+- On success: show confirmation screen with LLX-XXXXX + WhatsApp button
+- On error: show inline error message
+
+**3.10 Build `app/(public)/booking/page.tsx`** (server component)
+- Check session with `getServerSession` → redirect if null
+- Fetch available slots from Supabase
+- Pass to BookingForm as props
+
+**3.11 Seed appointment slots**
+Run SQL to generate slots for the next 14 days (Mon–Sat, 9am–4pm hourly).
+
+**3.12 Build `components/gallery/GalleryGrid.tsx`** (`'use client'`)
+- CSS columns masonry: `columns-2 md:columns-3`
+- Hover: dark overlay + Eye icon
+- Click: open yet-another-react-lightbox
+- Empty state message if no images
+- `loading="lazy"` on below-fold images
+
+**3.13 Build `app/(public)/gallery/page.tsx`**
+- Server: fetch all gallery images
+- Render GalleryGrid
+- Bottom dark CTA: Book Now
+
+**3.14 Build `app/(public)/about/page.tsx`**
+- Page header
+- Brand story: CollageImageBlock left, copy + CTAs right
+- Services: 4 icon cards
+- Specialists: grid from DB (hidden if empty)
+- Values: 3 cards (Premium Products, Expert Artistry, Your Satisfaction)
+- Dark CTA: Book Now + Shop Products
+
+**3.15 TypeScript check + build**
+```bash
+pnpm tsc --noEmit
+pnpm run build
+git add .
+git commit -m "feat: Phase 3 — auth, booking, gallery, about"
+git push origin main
+```
+
+**Deliverable:** Customer can register, login, and book. Gallery has lightbox. About page complete. Build passes.
 
 ---
 
 ## Phase 4 — Admin Dashboard
 
-**Goal:** Business owner can manage products, orders, bookings, gallery, specialists, testimonials, and pricing from the admin panel.
+**Goal:** Business owner can manage all content from the admin panel.
 
 ### Tasks
 
-**4.1 Build admin shell**
-- `AdminSidebar` (client) — fixed left sidebar with nav links, active state, logout
-- `app/admin/layout.tsx` — sidebar + topbar + main content area
+**4.1 Build `components/admin/AdminSidebar.tsx`** (`'use client'`)
+- Fixed left sidebar, w-64, navy bg
+- Nav items with Lucide icons and active state
+- All links: Dashboard, Products, Orders, Schedule, Bookings, Gallery, Specialists, Testimonials, Services, Pricing, FAQs, Location
+- Logout button at bottom
 
-**4.2 Build Products panel** (`/admin/products`)
-- `DataTable` — sortable list of all products
-- `ProductForm` (client) — create/edit product with image upload
-- `ImageUploader` (client) — calls `GET /api/upload` for signed Cloudinary params, then uploads directly
-- `POST /api/products`, `PUT /api/products/[id]`, `DELETE /api/products/[id]`
+**4.2 Update `app/admin/layout.tsx`**
+- Sidebar + main content with ml-64
+- Topbar: page title
 
-**4.3 Build Orders panel** (`/admin/orders`)
-- Table of all WhatsApp orders, sortable by date/status
-- Status dropdown to update: pending → confirmed → completed → cancelled
-- `PATCH /api/orders/[id]`
+**4.3 Build Products panel** (`/admin/products`)
+- DataTable: all products, sortable
+- ProductForm: create/edit — name, slug, category, base price, description, image upload
+- ImageUploader: signed Cloudinary upload via GET /api/upload
+- DELETE confirmation
 
-**4.4 Build Schedule panel** (`/admin/schedule`)
-- Calendar view of slots
-- Create new slots: date, start time, end time, service type (optional)
-- Toggle availability
-- `POST /api/slots`, `PATCH /api/slots/[id]`, `DELETE /api/slots/[id]`
+**4.4 Build Orders panel** (`/admin/orders`)
+- Table: order number, customer, total, status, date
+- Status dropdown: pending → confirmed → completed → cancelled
+- PATCH /api/orders/[id]
 
-**4.5 Build Bookings panel** (`/admin/bookings`)
-- Table of all customer bookings
-- Status updates, customer contact info
-- `PATCH /api/bookings/[id]`
+**4.5 Build Schedule panel** (`/admin/schedule`)
+- Create slot: date picker, start time, end time, service type (optional)
+- List of upcoming slots with availability toggle
+- Delete slot
+- POST/PATCH/DELETE /api/slots/[id]
 
-**4.6 Build Pricing panel** (`/admin/pricing`)
-- Editable price list for manicure and pedicure services
-- Stored in `customisation_options` table with `option_type = 'service'`
-- Changes reflect immediately on homepage price guide
+**4.6 Build Bookings panel** (`/admin/bookings`)
+- Table: reference, customer, service, date/time, status
+- Status dropdown
+- PATCH /api/bookings/[id]
 
 **4.7 Build Gallery panel** (`/admin/gallery`)
-- Upload images (Cloudinary signed upload with watermark preset)
-- Add caption, set display order
-- Delete images (removes from Cloudinary + DB)
-- `POST /api/gallery`, `DELETE /api/gallery/[id]`
+- Upload images via Cloudinary signed upload
+- Caption input, display order
+- Delete (removes from Cloudinary + DB)
+- POST/DELETE /api/gallery/[id]
 
 **4.8 Build Specialists panel** (`/admin/specialists`)
-- Add/edit/delete specialists
-- Photo upload via Cloudinary
+- Add/edit: name, role, photo (Cloudinary upload), display order
+- Delete
+- POST/PATCH/DELETE /api/specialists/[id]
 
 **4.9 Build Testimonials panel** (`/admin/testimonials`)
-- Add/edit/delete/toggle visibility of testimonials
+- Add/edit: customer name, location, quote, avatar URL
+- Visibility toggle
+- POST/PATCH/DELETE /api/testimonials/[id]
 
-**4.10 Build admin dashboard stats** (`/admin`)
+**4.10 Build Services panel** (`/admin/services`)
+- Add/edit: name, description, duration, starting price, image (Cloudinary), visibility, display order
+- POST/PATCH/DELETE /api/services/[id]
+
+**4.11 Build Pricing panel** (`/admin/pricing`)
+- Grouped by category (Manicure / Pedicure / Wig Revamp / Wigging)
+- Inline editable rows: name, price, duration
+- Add row per category
+- POST/PATCH/DELETE /api/pricing/[id]
+
+**4.12 Build FAQs panel** (`/admin/faqs`)
+- Add/edit: question, answer, category dropdown, visibility, display order
+- POST/PATCH/DELETE /api/faqs/[id]
+
+**4.13 Build Location panel** (`/admin/location`)
+- Single editable form: business name, address, city, state, country, phone, email
+- Google Maps embed URL field (with preview)
+- Opening hours: day + hours rows, editable
+- PATCH /api/location
+
+**4.14 Build Dashboard stats** (`/admin`)
 - Total orders (all time + this month)
 - Pending bookings count
 - Total products count
-- Recent 5 orders
+- Total customers count
+- Recent 5 orders table
 
-**Deliverable:** Admin can manage all business content from the dashboard.
+**Deliverable:** Full admin CRUD for all 12 content types.
 
 ---
 
-## Phase 5 — Polish, SEO, and Launch
-
-**Goal:** Production-ready. All pages optimised. Real images uploaded. Deployed and live.
+## Phase 5 — Polish, SEO & Launch
 
 ### Tasks
 
 **5.1 SEO**
-- `metadata` object on every page (title, description, openGraph)
-- `sitemap.ts` — auto-generated sitemap
-- `robots.ts`
+- `metadata` export on every public page
+- `app/sitemap.ts` — auto-generated
+- `app/robots.ts`
 
 **5.2 Real images**
-- Business owner uploads real product photos via admin panel
-- Business owner uploads gallery images via admin panel
-- Hero and About section images updated with real Cloudinary URLs
-- `next/image` can be used for any Cloudinary URLs (domain registered in `next.config.ts`)
+- Admin uploads product photos, gallery images, specialist photos via admin panel
+- Hero + About collage replaced with real Cloudinary URLs via admin
+- `next/image` usable for any Cloudinary URL (domain registered in next.config.ts)
 
 **5.3 Responsive QA**
-- Test all pages at 375px (iPhone SE), 768px (iPad), 1280px (desktop)
-- Fix any layout overflows or spacing issues
+- Test at 375px, 768px, 1280px
+- Fix any overflows
 
 **5.4 Performance**
-- Check Vercel build output for large bundle warnings
-- Lazy load `yet-another-react-lightbox` (dynamic import)
-- Add `loading="lazy"` to all below-fold images
+- Lazy-load GalleryGrid with `dynamic(() => import(...), { ssr: false })`
+- `loading="lazy"` on all below-fold images
 
-**5.5 Error handling**
-- 404 page (`app/not-found.tsx`) — branded, with link back to home
-- Error boundary (`app/error.tsx`) — branded error state
-- Loading states (`app/loading.tsx`) — skeleton screens
+**5.5 Error pages**
+- `app/not-found.tsx` — branded 404
+- `app/error.tsx` — branded error boundary
+- `app/loading.tsx` — skeleton screen
 
-**5.6 Final build and deploy**
+**5.6 Final deploy**
 ```bash
 pnpm run build
 git add .
 git commit -m "feat: Phase 5 — production ready"
 git push origin main
 ```
-Verify Vercel deployment is live and all env vars are set correctly.
-
-**Deliverable:** Site is live, all real content is uploaded, all pages work on mobile and desktop.
 
 ---
 
@@ -491,11 +512,11 @@ const config: Config = {
       keyframes: {
         shimmer: {
           '0%':   { backgroundPosition: '-200% 0' },
-          '100%': { backgroundPosition:  '200% 0' },
+          '100%': { backgroundPosition: '200% 0'  },
         },
         fadeInUp: {
           from: { opacity: '0', transform: 'translateY(16px)' },
-          to:   { opacity: '1', transform: 'translateY(0)' },
+          to:   { opacity: '1', transform: 'translateY(0)'    },
         },
       },
       animation: {
@@ -525,16 +546,10 @@ export default config
   --font-body: 'DM Sans', system-ui, sans-serif;
 }
 
-html {
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 
 *:focus { outline: none; }
-*:focus-visible {
-  outline: 2px solid #C9A96E;
-  outline-offset: 2px;
-}
+*:focus-visible { outline: 2px solid #C9A96E; outline-offset: 2px; }
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -568,16 +583,12 @@ import { Playfair_Display, DM_Sans } from 'next/font/google'
 import './globals.css'
 
 const playfair = Playfair_Display({
-  subsets: ['latin'],
-  variable: '--font-display',
-  display: 'swap',
+  subsets: ['latin'], variable: '--font-display', display: 'swap',
   weight: ['400', '500', '600', '700'],
 })
 
 const dmSans = DM_Sans({
-  subsets: ['latin'],
-  variable: '--font-body',
-  display: 'swap',
+  subsets: ['latin'], variable: '--font-body', display: 'swap',
   weight: ['300', '400', '500'],
 })
 
@@ -608,32 +619,24 @@ import { NextResponse } from 'next/server'
 
 export default withAuth(
   function middleware(req) {
-    const { token } = req.nextauth
-    const { pathname } = req.nextUrl
+    const token    = req.nextauth.token
+    const pathname = req.nextUrl.pathname
 
-    // Admin routes require admin role
     if (pathname.startsWith('/admin') && !pathname.startsWith('/admin/login')) {
       if (!token || token.role !== 'admin') {
         return NextResponse.redirect(new URL('/admin/login', req.url))
       }
     }
 
-    // Booking requires any authenticated user (customer or admin)
     if (pathname.startsWith('/booking')) {
       if (!token) {
-        return NextResponse.redirect(
-          new URL(`/login?next=/booking`, req.url)
-        )
+        return NextResponse.redirect(new URL('/login?next=/booking', req.url))
       }
     }
 
     return NextResponse.next()
   },
-  {
-    callbacks: {
-      authorized: () => true, // Let the middleware function above handle logic
-    },
-  }
+  { callbacks: { authorized: () => true } },
 )
 
 export const config = {
@@ -654,44 +657,36 @@ import { createServerSupabaseClient } from './supabase-server'
 
 export const authOptions: NextAuthOptions = {
   providers: [
-    // Customer provider
     CredentialsProvider({
-      id: 'customer',
-      name: 'Customer',
+      id: 'customer', name: 'Customer',
       credentials: {
-        email:    { label: 'Email',    type: 'email' },
+        email:    { label: 'Email',    type: 'email'    },
         password: { label: 'Password', type: 'password' },
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null
         const supabase = createServerSupabaseClient()
         const { data: user } = await supabase
-          .from('customers')
-          .select('*')
-          .eq('email', credentials.email)
-          .single()
+          .from('customers').select('*')
+          .eq('email', credentials.email).single()
         if (!user) return null
         const ok = await bcrypt.compare(credentials.password, user.password_hash)
         if (!ok) return null
         return { id: user.id, email: user.email, name: user.name, role: 'customer' }
       },
     }),
-    // Admin provider
     CredentialsProvider({
-      id: 'admin',
-      name: 'Admin',
+      id: 'admin', name: 'Admin',
       credentials: {
-        email:    { label: 'Email',    type: 'email' },
+        email:    { label: 'Email',    type: 'email'    },
         password: { label: 'Password', type: 'password' },
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null
         const supabase = createServerSupabaseClient()
         const { data: user } = await supabase
-          .from('admin_users')
-          .select('*')
-          .eq('email', credentials.email)
-          .single()
+          .from('admin_users').select('*')
+          .eq('email', credentials.email).single()
         if (!user) return null
         const ok = await bcrypt.compare(credentials.password, user.password_hash)
         if (!ok) return null
@@ -700,15 +695,10 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   session: { strategy: 'jwt' },
-  pages: {
-    signIn: '/login',
-  },
+  pages: { signIn: '/login' },
   callbacks: {
     async jwt({ token, user }) {
-      if (user) {
-        token.id   = user.id
-        token.role = (user as any).role
-      }
+      if (user) { token.id = user.id; token.role = (user as any).role }
       return token
     },
     async session({ session, token }) {
@@ -732,10 +722,13 @@ import type { NextConfig } from 'next'
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
-      { protocol: 'https', hostname: 'res.cloudinary.com' },
+      { protocol: 'https', hostname: 'res.cloudinary.com'   },
+      { protocol: 'https', hostname: 'images.unsplash.com'  },
     ],
   },
 }
 
 export default nextConfig
 ```
+
+> Note: `images.unsplash.com` added so Unsplash fallback images work with `next/image` in Phase 5.

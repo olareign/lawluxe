@@ -1,5 +1,6 @@
 // components/home/GalleryTeaser.tsx
 import Link from 'next/link'
+import Image from 'next/image'
 import { IMAGES } from '@/lib/images'
 import type { GalleryImage } from '@/types'
 
@@ -33,10 +34,11 @@ export default function GalleryTeaser({ images }: { images: GalleryImage[] }) {
 
           {/* RIGHT — Single large photo (matches reference layout) */}
           <div className="relative aspect-[4/3] rounded-2xl overflow-hidden shadow-md">
-            <img
+            <Image
               src={displayImage}
               alt="Lawluxe nail art gallery"
-              className="w-full h-full object-cover"
+              fill
+              className="object-cover"
             />
           </div>
         </div>

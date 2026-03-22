@@ -1,6 +1,7 @@
 // components/cart/CartItem.tsx
 'use client'
 
+import Image from 'next/image'
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import { useCartStore } from '@/store/cart'
 import { formatPrice } from '@/lib/utils'
@@ -12,9 +13,14 @@ export default function CartItem({ item }: { item: ICartItem }) {
 
   return (
     <div className="flex gap-4 py-6 border-b border-gray-100 last:border-b-0">
-      <div className="w-20 h-24 rounded-md overflow-hidden bg-gray-100 flex-shrink-0">
+      <div className="relative w-20 h-24 rounded-md overflow-hidden bg-gray-100 flex-shrink-0">
         {item.product.images[0] ? (
-          <img src={item.product.images[0]} alt={item.product.name} className="w-full h-full object-cover" />
+          <Image
+            src={item.product.images[0]}
+            alt={item.product.name}
+            fill
+            className="object-cover"
+          />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
             <span className="text-2xl" aria-hidden="true">💅</span>

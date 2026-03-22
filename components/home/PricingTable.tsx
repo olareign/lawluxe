@@ -1,6 +1,7 @@
 // components/home/PricingTable.tsx
 import { formatPrice } from '@/lib/utils'
 import { IMAGES } from '@/lib/images'
+import Image from 'next/image'
 
 const pricingData = [
   {
@@ -46,11 +47,12 @@ export default function PricingTable() {
             <div key={col.category}>
               {/* Category header — real thumbnail photo */}
               <div className="flex items-center gap-4 mb-4 pb-4 border-b border-gray-200">
-                <div className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0">
-                  <img
+                <div className="relative w-16 h-16 rounded-lg overflow-hidden flex-shrink-0">
+                  <Image
                     src={col.thumbnail}
                     alt={`${col.category} nail service`}
-                    className="w-full h-full object-cover"
+                    fill
+                    className="object-cover"
                   />
                 </div>
                 <h3 className="font-display text-xl font-medium text-brand-navy">{col.category}</h3>

@@ -1,4 +1,5 @@
 // components/shared/CollageImageBlock.tsx
+import Image from 'next/image'
 import { IMAGES } from '@/lib/images'
 
 interface CollageImageBlockProps {
@@ -21,19 +22,21 @@ export default function CollageImageBlock({
 
       {/* Back image — rotated CCW, sits behind */}
       <div className="absolute top-0 left-0 w-[72%] h-[82%] rounded-xl overflow-hidden shadow-sm rotate-[-3deg] z-0">
-        <img
+        <Image
           src={backSrc}
           alt="Nail detail close-up"
-          className="w-full h-full object-cover"
+          fill
+          className="object-cover"
         />
       </div>
 
       {/* Front image — straight, overlaps bottom-right */}
       <div className="absolute bottom-0 right-0 w-[68%] h-[76%] rounded-xl overflow-hidden shadow-md z-10">
-        <img
+        <Image
           src={frontSrc}
           alt="Finished nail art"
-          className="w-full h-full object-cover"
+          fill
+          className="object-cover"
         />
       </div>
     </div>

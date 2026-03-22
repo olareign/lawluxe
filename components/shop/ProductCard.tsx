@@ -1,5 +1,6 @@
 // components/shop/ProductCard.tsx
 import Link from 'next/link'
+import Image from 'next/image'
 import Badge from '@/components/ui/Badge'
 import { formatPrice } from '@/lib/utils'
 import type { Product } from '@/types'
@@ -9,7 +10,12 @@ export default function ProductCard({ product }: { product: Product }) {
     <Link href={`/shop/${product.slug}`} className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden transition-all duration-150 hover:shadow-hover hover:-translate-y-1 group block">
       <div className="relative aspect-square overflow-hidden rounded-t-lg bg-gray-100">
         {product.images[0] ? (
-          <img src={product.images[0]} alt={`${product.name} — nail design`} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+          <Image
+            src={product.images[0]}
+            alt={`${product.name} — nail design`}
+            fill
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
+          />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
             <span className="text-4xl" aria-hidden="true">💅</span>

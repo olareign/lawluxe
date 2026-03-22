@@ -1,6 +1,7 @@
 // app/(public)/shop/[slug]/page.tsx
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
+import Image from 'next/image'
 import { getProductBySlug, getProducts } from '@/lib/supabase'
 import CustomisationPicker from '@/components/shop/CustomisationPicker'
 import ProductCard         from '@/components/shop/ProductCard'
@@ -47,7 +48,13 @@ export default async function ProductPage({ params }: Props) {
           <div>
             <div className="relative aspect-[4/5] rounded-lg overflow-hidden bg-gray-100 shadow-sm">
               {product.images[0] ? (
-                <img src={product.images[0]} alt={`${product.name} — main product image`} className="w-full h-full object-cover" />
+                <Image
+                  src={product.images[0]}
+                  alt={`${product.name} — main product image`}
+                  fill
+                  priority
+                  className="object-cover"
+                />
               ) : (
                 <div className="w-full h-full flex items-center justify-center">
                   <span className="text-6xl" aria-hidden="true">💅</span>
@@ -58,7 +65,12 @@ export default async function ProductPage({ params }: Props) {
               <div className="grid grid-cols-4 gap-3 mt-3">
                 {product.images.slice(1, 5).map((img, i) => (
                   <div key={i} className="relative aspect-square rounded-md overflow-hidden bg-gray-100">
-                    <img src={img} alt={`${product.name} view ${i + 2}`} className="w-full h-full object-cover" />
+                    <Image
+                      src={img}
+                      alt={`${product.name} view ${i + 2}`}
+                      fill
+                      className="object-cover"
+                    />
                   </div>
                 ))}
               </div>

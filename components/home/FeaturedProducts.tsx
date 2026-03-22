@@ -1,5 +1,6 @@
 // components/home/FeaturedProducts.tsx
 import Link from 'next/link'
+import Image from 'next/image'
 import { ChevronRight } from 'lucide-react'
 import Badge from '@/components/ui/Badge'
 import { formatPrice } from '@/lib/utils'
@@ -13,10 +14,11 @@ function ProductCard({ product }: { product: Product }) {
     >
       <div className="relative aspect-square overflow-hidden bg-gray-100">
         {product.images[0] ? (
-          <img
+          <Image
             src={product.images[0]}
             alt={`${product.name} — nail design`}
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+            fill
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">

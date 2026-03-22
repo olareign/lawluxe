@@ -1,24 +1,23 @@
-// components/layout/Footer.tsx
+'use client'
+
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { Instagram, MessageCircle, MapPin } from 'lucide-react'
 
-const footerLinks = [
-  { label: 'Shop',    href: '/shop'    },
-  { label: 'Book',    href: '/booking' },
-  { label: 'Gallery', href: '/gallery' },
-  { label: 'About',   href: '/about'   },
-]
-
 export default function Footer() {
-  const year   = new Date().getFullYear()
+  const [year, setYear] = useState(new Date().getFullYear())
   const waLink = `https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER}`
+
+  useEffect(() => {
+    setYear(new Date().getFullYear())
+  }, [])
 
   return (
     <footer className="bg-brand-navy text-brand-cream">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 grid grid-cols-1 md:grid-cols-3 gap-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 grid grid-cols-2 md:grid-cols-4 gap-10">
 
         {/* Brand */}
-        <div>
+        <div className="col-span-2 md:col-span-1">
           <p className="font-display text-xl font-semibold text-brand-cream tracking-tight mb-3">
             Lawluxe Nails
           </p>
@@ -35,11 +34,36 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Links */}
+        {/* Quick Links — col 2 */}
         <div>
-          <p className="font-body text-xs font-medium tracking-widest uppercase text-brand-cream/30 mb-5">Navigate</p>
+          <p className="font-body text-xs font-medium tracking-widest uppercase text-brand-cream/30 mb-5">Services</p>
           <ul className="space-y-3">
-            {footerLinks.map((link) => (
+            {[
+              { label: 'Shop',     href: '/shop'     },
+              { label: 'Services', href: '/services' },
+              { label: 'Pricing',  href: '/pricing'  },
+              { label: 'Gallery',  href: '/gallery'  },
+            ].map((link) => (
+              <li key={link.href}>
+                <Link href={link.href} className="font-body text-sm text-brand-cream/60 hover:text-brand-gold transition-colors duration-150">
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {/* Info Links — col 3 */}
+        <div>
+          <p className="font-body text-xs font-medium tracking-widest uppercase text-brand-cream/30 mb-5">Info</p>
+          <ul className="space-y-3">
+            {[
+              { label: 'Book',     href: '/booking'  },
+              { label: 'Reviews',  href: '/reviews'  },
+              { label: 'FAQ',      href: '/faq'      },
+              { label: 'Location', href: '/location' },
+              { label: 'About',    href: '/about'    },
+            ].map((link) => (
               <li key={link.href}>
                 <Link href={link.href} className="font-body text-sm text-brand-cream/60 hover:text-brand-gold transition-colors duration-150">
                   {link.label}

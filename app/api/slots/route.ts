@@ -1,3 +1,32 @@
+// app/api/slots/route.ts
+import { createServerSupabaseClient } from '@/lib/supabase-server'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
+
 export async function GET() {
-  return Response.json({ ok: true })
+  const supabase = createServerSupabaseClient()
+  const today    = new Date().toISOString().split('T')[0]
+
+  const { data, error } = await supabase
+    .from('slots')
+    .select('*')
+    .eq('is_available', true)
+    .gte('date', today)
+    .order('date',       { ascending: true })
+    .order('start_time', { ascending: true })
+
+  if (error) return Response.json({ error: error.message }, { status: 500 })
+  return Response.json(data)
+}
+
+export async function POST(request: Request) {
+  const session = await getServerSession(authOptions)
+  if (!session || session.user.role !== 'admin') {
+    return Response.json({ error: 'Unauthorised' }, { status: 401 })
+  }
+  const body = await request.json()
+  const supabase = createServerSupabaseClient()
+  const { data, error } = await supabase.from('slots').insert(body).select().single()
+  if (error) return Response.json({ error: error.message }, { status: 500 })
+  return Response.json(data, { status: 201 })
 }

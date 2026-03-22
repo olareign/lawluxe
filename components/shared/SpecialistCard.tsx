@@ -1,16 +1,18 @@
 // components/shared/SpecialistCard.tsx
+import Image from 'next/image'
 import { getInitials } from '@/lib/utils'
 import type { Specialist } from '@/types'
 
 export default function SpecialistCard({ specialist }: { specialist: Specialist }) {
   return (
     <div className="flex flex-col items-center text-center">
-      <div className="w-full aspect-[3/4] rounded-xl overflow-hidden bg-gray-100 mb-4">
+      <div className="relative w-full aspect-[3/4] rounded-xl overflow-hidden bg-gray-100 mb-4">
         {specialist.photo_url ? (
-          <img
+          <Image
             src={specialist.photo_url}
             alt={`${specialist.name} — ${specialist.role}`}
-            className="w-full h-full object-cover object-top"
+            fill
+            className="object-cover object-top"
           />
         ) : (
           <div className="w-full h-full bg-gray-200 flex items-center justify-center">

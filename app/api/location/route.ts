@@ -1,0 +1,31 @@
+// app/api/location/route.ts
+import { createServerSupabaseClient } from '@/lib/supabase-server'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
+
+export async function GET() {
+  const supabase = createServerSupabaseClient()
+  const { data, error } = await supabase
+    .from('location_settings')
+    .select('*')
+    .single()
+  if (error) return Response.json({ error: error.message }, { status: 500 })
+  return Response.json(data)
+}
+
+export async function PATCH(req: Request) {
+  const session = await getServerSession(authOptions)
+  if (!session || session.user.role !== 'admin') {
+    return Response.json({ error: 'Unauthorised' }, { status: 401 })
+  }
+  const body = await req.json()
+  const supabase = createServerSupabaseClient()
+  const { data, error } = await supabase
+    .from('location_settings')
+    .update(body)
+    .neq('id', '00000000-0000-0000-0000-000000000000') // update the only row
+    .select()
+    .single()
+  if (error) return Response.json({ error: error.message }, { status: 500 })
+  return Response.json(data)
+}

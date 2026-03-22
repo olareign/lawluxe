@@ -1,5 +1,6 @@
 // components/home/HeroSection.tsx
 import Link from 'next/link'
+import Image from 'next/image'
 import StarRating from '@/components/shared/StarRating'
 import { formatPrice } from '@/lib/utils'
 import { IMAGES } from '@/lib/images'
@@ -51,10 +52,12 @@ export default function HeroSection({ featuredProduct }: HeroSectionProps) {
           <div className="relative">
             {/* Main hero image — real nail photo */}
             <div className="relative aspect-[4/5] rounded-2xl overflow-hidden shadow-md">
-              <img
+              <Image
                 src={IMAGES.hero}
                 alt="Beautiful nail art — Lawluxe Nails"
-                className="w-full h-full object-cover"
+                fill
+                priority
+                className="object-cover"
               />
             </div>
 
@@ -64,12 +67,13 @@ export default function HeroSection({ featuredProduct }: HeroSectionProps) {
                 href={`/shop/${featuredProduct.slug}`}
                 className="mt-4 bg-white rounded-xl border border-gray-200 shadow-sm flex items-center gap-3 p-3 max-w-[220px] hover:shadow-md transition-shadow duration-150 block"
               >
-                <div className="w-14 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-gray-100">
-                  {featuredProduct.images[0] ? (
-                    <img src={featuredProduct.images[0]} alt={featuredProduct.name} className="w-full h-full object-cover" />
-                  ) : (
-                    <img src={IMAGES.hero} alt={featuredProduct.name} className="w-full h-full object-cover" />
-                  )}
+                <div className="relative w-14 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-gray-100">
+                  <Image
+                    src={featuredProduct.images[0] || IMAGES.hero}
+                    alt={featuredProduct.name}
+                    fill
+                    className="object-cover"
+                  />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-display text-sm font-medium text-brand-navy truncate leading-tight">
@@ -88,8 +92,13 @@ export default function HeroSection({ featuredProduct }: HeroSectionProps) {
             ) : (
               /* Fallback mini card when no featured product in DB */
               <div className="mt-4 bg-white rounded-xl border border-gray-200 shadow-sm flex items-center gap-3 p-3 max-w-[220px]">
-                <div className="w-14 h-16 rounded-lg overflow-hidden flex-shrink-0">
-                  <img src={IMAGES.hero} alt="Nail product" className="w-full h-full object-cover" />
+                <div className="relative w-14 h-16 rounded-lg overflow-hidden flex-shrink-0">
+                  <Image
+                    src={IMAGES.hero}
+                    alt="Nail product"
+                    fill
+                    className="object-cover"
+                  />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-display text-sm font-medium text-brand-navy">Luxe Nail Polish</p>

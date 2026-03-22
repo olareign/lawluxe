@@ -71,6 +71,11 @@ export interface Booking {
   status:            'pending' | 'confirmed' | 'completed' | 'cancelled'
   notes:             string | null
   created_at:        string
+  slots: {
+    date:       string
+    start_time: string
+    end_time:   string
+  }
 }
 
 export interface GalleryImage {
@@ -86,6 +91,8 @@ export interface Specialist {
   id:            string
   name:          string
   role:          string
+  bio:           string | null
+  avatar_url:    string | null
   photo_url:     string
   display_order: number
   created_at:    string
@@ -107,4 +114,62 @@ export interface Customer {
   name:       string
   email:      string
   created_at: string
+}
+
+// ─── New types for Phase 2C ───────────────────────────────────────────────────
+
+export interface Service {
+  id:             string
+  name:           string
+  description:    string
+  duration:       string | null
+  starting_price: number | null
+  image_url:      string | null
+  icon:           string
+  is_visible:     boolean
+  display_order:  number
+  created_at:     string
+}
+
+export interface FAQ {
+  id:            string
+  question:      string
+  answer:        string
+  category:      string
+  is_visible:    boolean
+  display_order: number
+  created_at:    string
+}
+
+export interface ServicePrice {
+  id:            string
+  category:      string
+  name:          string
+  price:         number
+  description:   string | null
+  duration:      string | null
+  is_visible:    boolean
+  display_order: number
+  created_at:    string
+}
+
+export interface OpeningHour {
+  day:   string
+  hours: string
+}
+
+export interface LocationSettings {
+  id:                    string
+  business_name:         string
+  address_line1:         string
+  address_line2:         string | null
+  city:                  string
+  state:                 string
+  country:               string
+  phone:                 string
+  whatsapp:              string
+  email:                 string | null
+  google_maps_embed_url: string | null
+  opening_hours:         OpeningHour[]
+  created_at:            string
 }

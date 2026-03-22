@@ -1,4 +1,5 @@
 // components/shared/TestimonialCard.tsx
+import Image from 'next/image'
 import { getInitials, truncate } from '@/lib/utils'
 import type { Testimonial } from '@/types'
 import StarRating from './StarRating'
@@ -11,9 +12,14 @@ export default function TestimonialCard({ testimonial }: { testimonial: Testimon
         &ldquo;{truncate(testimonial.quote, 200)}&rdquo;
       </p>
       <div className="flex items-center gap-3 pt-2 border-t border-gray-100">
-        <div className="w-8 h-8 rounded-full bg-brand-gold/20 flex items-center justify-center flex-shrink-0 overflow-hidden">
+        <div className="relative w-8 h-8 rounded-full bg-brand-gold/20 flex items-center justify-center flex-shrink-0 overflow-hidden">
           {testimonial.avatar_url ? (
-            <img src={testimonial.avatar_url} alt={testimonial.customer_name} className="w-full h-full object-cover" />
+            <Image
+              src={testimonial.avatar_url}
+              alt={testimonial.customer_name}
+              fill
+              className="object-cover"
+            />
           ) : (
             <span className="font-body text-xs font-medium text-brand-gold-dark">
               {getInitials(testimonial.customer_name)}
