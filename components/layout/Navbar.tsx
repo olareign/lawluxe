@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 
 // Primary links — always visible on desktop
 const primaryLinks = [
+  { label: 'About',    href: '/about'    },
   { label: 'Shop',     href: '/shop'     },
   { label: 'Services', href: '/services' },
   { label: 'Pricing',  href: '/pricing'  },
@@ -21,7 +22,6 @@ const secondaryLinks = [
   { label: 'Reviews',  href: '/reviews'  },
   { label: 'FAQ',      href: '/faq'      },
   { label: 'Location', href: '/location' },
-  { label: 'About',    href: '/about'    },
 ]
 
 const allLinks = [...primaryLinks, ...secondaryLinks]
