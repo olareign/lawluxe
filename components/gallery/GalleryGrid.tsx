@@ -2,11 +2,13 @@
 'use client'
 
 import { useState } from 'react'
-import Lightbox from 'yet-another-react-lightbox'
-import 'yet-another-react-lightbox/styles.css'
+import dynamic from 'next/dynamic'
 import { Eye } from 'lucide-react'
 import Image from 'next/image'
 import type { GalleryImage } from '@/types'
+
+// Dynamic import for Lightbox and its styles to prevent preloading warnings on other pages
+const Lightbox = dynamic<any>(() => import('./LightboxWrapper'), { ssr: false })
 
 interface Props {
   images: GalleryImage[]

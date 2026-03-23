@@ -38,7 +38,7 @@ export const adminAuthOptions: NextAuthOptions = {
     }),
   ],
   session: { strategy: 'jwt' },
-  secret:  process.env.NEXTAUTH_SECRET_ADMIN,
+  secret:  process.env.NEXTAUTH_SECRET_ADMIN || process.env.NEXTAUTH_SECRET,
   cookies: {
     sessionToken: {
       name:    'lawluxe-admin-session',

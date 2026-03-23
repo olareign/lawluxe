@@ -44,7 +44,12 @@ export default function RegisterPage() {
       }
 
       // Auto sign-in after successful registration
-      const result = await signIn('customer', { email, password, redirect: false })
+      const result = await signIn('customer', { 
+        email, 
+        password, 
+        redirect: false,
+        basePath: '/api/auth/customer',
+      })
 
       if (result?.error) {
         router.push('/login?registered=1')

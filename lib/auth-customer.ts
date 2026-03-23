@@ -25,8 +25,8 @@ export const customerAuthOptions: NextAuthOptions = {
 
         if (!user) return null
 
-        // Block unverified customers
-        if (!user.email_verified) return null
+        // Block unverified customers — disabled for now as email system is not fully implemented
+        // if (!user.email_verified) return null
 
         const ok = await bcrypt.compare(credentials.password, user.password_hash)
         if (!ok) return null
@@ -41,7 +41,7 @@ export const customerAuthOptions: NextAuthOptions = {
     }),
   ],
   session: { strategy: 'jwt' },
-  secret:  process.env.NEXTAUTH_SECRET_CUSTOMER,
+  secret:  process.env.NEXTAUTH_SECRET_CUSTOMER || process.env.NEXTAUTH_SECRET,
   cookies: {
     sessionToken: {
       name:    'lawluxe-customer-session',
