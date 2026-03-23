@@ -1,11 +1,11 @@
 // app/api/admin/stats/route.ts
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { adminAuthOptions } from '@/lib/auth-admin'
 
 export async function GET() {
   try {
-    const session = await getServerSession(authOptions)
+    const session = await getServerSession(adminAuthOptions)
     if (!session || session.user.role !== 'admin') {
       return Response.json({ error: 'Unauthorised' }, { status: 401 })
     }
@@ -19,7 +19,7 @@ export async function GET() {
     if (ordersError) throw ordersError
 
     const totalOrders = ordersData.length
-    const totalRevenue = ordersData
+    const totalRevenue = (ordersData || [])
       .filter(o => o.status !== 'cancelled')
       .reduce((sum, o) => sum + Number(o.total_price), 0)
 
@@ -30,7 +30,7 @@ export async function GET() {
     if (bookingsError) throw bookingsError
 
     // 3. Pending Tasks (Orders + Bookings)
-    const pendingOrders = ordersData.filter(o => o.status === 'pending').length
+    const pendingOrders = (ordersData || []).filter(o => o.status === 'pending').length
     
     const { count: pendingBookings, error: pendingBookingsError } = await supabase
       .from('bookings')

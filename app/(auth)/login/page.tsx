@@ -22,7 +22,12 @@ function LoginForm() {
     setLoading(true)
     setError('')
 
-    const result = await signIn('customer', { email, password, redirect: false })
+    const result = await signIn('customer', { 
+      email, 
+      password, 
+      redirect: false,
+      basePath: '/api/auth/customer',
+    })
     setLoading(false)
 
     if (result?.error) {

@@ -1,14 +1,14 @@
 // app/api/gallery/[id]/route.ts
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { adminAuthOptions } from '@/lib/auth-admin'
 import cloudinary from '@/lib/cloudinary'
 
 interface Props { params: Promise<{ id: string }> }
 
 async function requireAdmin() {
-  const session = await getServerSession(authOptions)
-  return session && session.user.role === 'admin'
+  const session = await getServerSession(adminAuthOptions)
+  return !!(session && session.user.role === 'admin')
 }
 
 export async function PATCH(req: Request, { params }: Props) {

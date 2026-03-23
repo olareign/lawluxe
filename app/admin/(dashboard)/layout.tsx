@@ -1,6 +1,6 @@
-// app/admin/layout.tsx
+// app/admin/(dashboard)/layout.tsx
 import { getServerSession }  from 'next-auth'
-import { authOptions }        from '@/lib/auth'
+import { adminAuthOptions }   from '@/lib/auth-admin'
 import { redirect }           from 'next/navigation'
 import { SidebarProvider }    from '@/components/admin/AdminSidebarContext'
 import AdminSidebar           from '@/components/admin/AdminSidebar'
@@ -11,7 +11,7 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode
 }) {
-  const session = await getServerSession(authOptions)
+  const session = await getServerSession(adminAuthOptions)
 
   if (!session || session.user.role !== 'admin') {
     redirect('/admin/login')

@@ -1,5 +1,5 @@
 # Lawluxe Nails — Product Requirements Document
-**Version 4.0 — Updated after Phase 2B + 2C**
+**Version 5.0 — Includes Phase 5: Customer Account + Email Verification**
 
 ---
 
@@ -8,7 +8,6 @@
 **Business name:** Lawluxe Nails
 **WhatsApp:** +2347042505062
 **Location:** Nigeria
-**Market:** Nigerian customers + international diaspora
 **Positioning:** Premium luxury nail care and custom nail art brand
 
 ### Business Goals
@@ -16,6 +15,7 @@
 2. Allow customers to book appointments without manual back-and-forth
 3. Give the business owner a central admin panel to manage everything
 4. Build brand credibility through a polished digital presence
+5. Build customer loyalty through personalised accounts and booking reminders
 
 ---
 
@@ -44,8 +44,6 @@ Manicure · Pedicure · Wig Revamp · Wigging
 
 ## 4. Brand Identity
 
-**Positioning:** Luxury. Every design decision reinforces premium quality.
-
 | Token | Hex | Usage |
 |---|---|---|
 | Navy | `#1A1A2E` | Primary bg, text, buttons |
@@ -53,364 +51,163 @@ Manicure · Pedicure · Wig Revamp · Wigging
 | Cream | `#FAF8F5` | Page backgrounds |
 | White | `#FFFFFF` | Cards, inputs |
 
-**Typography:**
-- Display / Headings: Playfair Display (serif)
-- Body / UI: DM Sans (sans-serif)
+**Typography:** Playfair Display (display) · DM Sans (body)
 
 ---
 
-## 5. Authentication & Access Rules
+## 5. Authentication & Access Rules — TWO SEPARATE SYSTEMS
+
+### KEY ARCHITECTURAL DECISION
+Admin auth and customer auth are **completely separate NextAuth instances** with separate cookies, separate secrets, and separate API routes. They never share a session.
+
+| System | Route | Cookie | Table |
+|---|---|---|---|
+| Customer auth | `/api/auth/customer/[...nextauth]` | `lawluxe-customer-session` | `customers` |
+| Admin auth | `/api/auth/admin/[...nextauth]` | `lawluxe-admin-session` | `admin_users` |
+
+### Access Rules
 
 | Action | Auth Required |
 |---|---|
 | Browse any public page | ❌ No |
 | Browse shop, view products | ❌ No |
 | Add to cart, send WhatsApp order | ❌ No |
-| **Book an appointment** | ✅ Yes — customer account |
-| Access admin dashboard | ✅ Yes — admin account only |
+| **Book an appointment** | ✅ Customer account (verified email) |
+| **View booking history** | ✅ Customer account |
+| **Update profile** | ✅ Customer account |
+| Access admin dashboard | ✅ Admin account only |
 
 ### Customer Auth Flow
 - Guest browsing: full access to all public pages and cart
-- Booking attempt without login → redirect to `/login?next=/booking`
-- After login → redirect back to `/booking`
-- Registration: name, email, password (min 8 characters)
-- Auto-login after registration → redirect to `/booking`
+- Registration: name, email, password → **email verification sent via Resend**
+- Unverified customers cannot log in
+- After email verification → can log in → booking access granted
+- Login redirects back to `?next=` param
+- Customer session scoped to public site only — invisible to admin
 
 ### Admin Auth Flow
-- Separate admin accounts in `admin_users` table
-- Admin logs in at `/admin/login`
-- Protected by middleware on `/admin/*`
-- Completely separate from customer sessions
+- Admin logs in at `/admin/login` using admin credentials
+- Session scoped to `/admin` path only — invisible to public site
+- Admin session cannot be used to book appointments
+- Customer sessions cannot access admin dashboard
 
 ---
 
 ## 6. Navigation Structure
 
-### Desktop Navbar
+### Desktop Navbar (Public)
 ```
-[Lawluxe Nails]  Shop · Services · Pricing · Gallery · More▾  [Cart] [Book Now]
+[Lawluxe Nails]  Shop · Services · Pricing · Gallery · More▾  [Cart] [Account▾ or Sign In] [Book Now]
 ```
+
+**When logged in as customer:** Account dropdown shows name, "My Bookings", "Profile Settings", "Sign Out"
+**When guest:** Shows "Sign In" link
+
 **More dropdown:** Reviews · FAQ · Location · About
 
 ### Mobile Drawer
-All 8 links listed vertically + "Book an Appointment" button at bottom.
+All nav links + Account section + "Book an Appointment" button at bottom.
 
 ### Footer — 4 columns
-1. Brand: logo, tagline, Instagram + WhatsApp icons
-2. Services: Shop · Services · Pricing · Gallery
-3. Info: Book · Reviews · FAQ · Location · About
-4. Contact: phone, WhatsApp button, address
+Same as v4.0.
 
 ---
 
 ## 7. Customer Pages — Complete List
 
-### 7.1 Homepage (`/`)
-Nine sections in scroll order:
-1. Hero — headline left, nail photo right, mini product card, 2 CTAs, star rating
-2. Features Strip — dark navy, 3 icon blocks
-3. About Teaser — collage images + copy + secondary CTA
-4. Services — 4 service cards
-5. Price Guide — 2-column table with category thumbnails (DB-driven via `service_prices`)
-6. Featured Products — 3-column grid, hidden if empty
-7. Gallery Teaser — text LEFT, single large photo RIGHT, fallback if empty
-8. Specialists — 3-column grid, fallback portraits if DB empty
-9. Testimonials — 3-column grid, fallback quotes if DB empty
+*(All pages from v4.0 remain. New pages added below.)*
 
-### 7.2 Shop (`/shop`)
-- Sticky category filter: All / Press-On / Kits / Custom
-- 4-col desktop, 3-col tablet, 2-col mobile product grid
-- Empty state if no products in DB
+### 7.1–7.14 — All existing pages (unchanged from v4.0)
 
-### 7.3 Product Detail (`/shop/[slug]`)
-- Breadcrumb: Home / Shop / Product Name
-- Main image (4/5 ratio) + thumbnail row
-- Customisation picker — options update total price dynamically
-- "Add to Cart" — no login required
-- Related products grid below
+### 7.15 Email Verification (`/verify-email`) ← NEW
+- Shown after registration: "Check your email"
+- User clicks link in email → token validated → account marked verified
+- On success: redirect to `/login?verified=1`
+- On invalid/expired token: show error with resend option
 
-### 7.4 Cart (`/cart`)
-- Cart items: image, name, options, qty controls, remove, price
-- Order summary: subtotal, name input, phone input
-- WhatsApp button: validates → saves order (LLN-XXXXX) → opens wa.me → clears cart
-- Empty state with Browse Shop CTA
+### 7.16 Account / Profile (`/account`) ← NEW — Login Required
+- **Profile tab:** Update name, update email (re-verification required), update password
+- **My Bookings tab:** List of all past and upcoming bookings with status badges
+- **Notifications tab:** Toggle email reminders for upcoming appointments (24h before)
+- **Danger zone:** Delete account (with confirmation)
 
-### 7.5 Booking (`/booking`) — LOGIN REQUIRED
-- Unauthenticated → redirect to `/login?next=/booking`
-- Step 1: Choose service (radio cards)
-- Step 2: Date tabs → time slot grid (from `slots` table)
-- Step 3: Name (pre-filled), phone, notes (optional)
-- Sticky right: live booking summary + Confirm Booking button
-- Success: booking reference LLX-XXXXX + WhatsApp shortcut
-
-### 7.6 Gallery (`/gallery`)
-- CSS columns masonry grid
-- Hover: dark overlay + eye icon
-- Click: lightbox via yet-another-react-lightbox
-- Empty state if no images
-- Bottom CTA: Book Now
-
-### 7.7 About (`/about`)
-- Brand story with collage images
-- Services grid (4 cards)
-- Specialists grid (DB, hidden if empty)
-- Values section (3 cards)
-- Dark CTA: Book Now + Shop Products
-
-### 7.8 Services (`/services`) ← NEW
-- Admin-editable service cards from `services` table
-- Each card: image, name, description, duration, starting price, Book Now link
-- Bottom CTA to /booking
-
-### 7.9 Reviews (`/reviews`) ← NEW
-- All testimonials from `testimonials` table
-- Fallback Nigerian testimonials if DB empty
-- 3-column TestimonialCard grid
-
-### 7.10 FAQ (`/faq`) ← NEW
-- Accordion grouped by category: general / booking / products / pricing
-- Data from `faqs` table (seeded with 8 default FAQs)
-- "Still have a question?" WhatsApp CTA at bottom
-
-### 7.11 Location (`/location`) ← NEW
-- Left: Google Maps iframe (embed URL from `location_settings`)
-- Right: address card, contact card (phone + WhatsApp button), opening hours card
-- All data from `location_settings` table (single row, admin-editable)
-
-### 7.12 Pricing (`/pricing`) ← NEW
-- One card per category: Manicure / Pedicure / Wig Revamp / Wigging
-- Each card: category header + price rows (name, duration, price)
-- Data from `service_prices` table (seeded with 14 default prices)
-- Bottom dark CTA: Book an Appointment
-
-### 7.13 Login (`/login`)
-- Email + password, `useSearchParams` wrapped in `<Suspense>`
-- Contextual subtitle when `?next=/booking`
-- Success message when `?registered=1`
-- Link to /register
-
-### 7.14 Register (`/register`)
-- Name, email, password, confirm password
-- Validates password match + min length client-side
-- Server: duplicate email check, bcrypt hash, insert to `customers`
-- Auto-login → redirect to /booking
+### 7.17 Verify Email Resend (`/resend-verification`) ← NEW
+- Simple form: enter email address
+- Sends a new verification email if account exists and is unverified
+- Rate-limited: one email per 60 seconds
 
 ---
 
-## 8. Admin Pages — Complete List
+## 8. Admin Pages — Complete List (unchanged from v4.0)
 
-All protected by middleware. Require `role: 'admin'` in session.
+All 12 admin pages from v4.0 remain. No new admin pages in Phase 5.
 
-| Page | Path | What it manages |
+---
+
+## 9. Email System (Resend)
+
+All transactional emails sent via **Resend** (`resend.com`).
+
+| Email | Trigger | Template |
 |---|---|---|
-| Dashboard | `/admin` | Stats + recent orders |
-| Products | `/admin/products` | CRUD products + Cloudinary upload |
-| Orders | `/admin/orders` | WhatsApp orders + status |
-| Schedule | `/admin/schedule` | Create + manage appointment slots |
-| Bookings | `/admin/bookings` | Customer bookings + status |
-| Gallery | `/admin/gallery` | Gallery images + Cloudinary upload |
-| Specialists | `/admin/specialists` | Specialist profiles + photos |
-| Testimonials | `/admin/testimonials` | Testimonials + visibility toggle |
-| Services | `/admin/services` | Service cards on /services page |
-| Pricing | `/admin/pricing` | All service prices on /pricing page |
-| FAQs | `/admin/faqs` | FAQ questions + answers |
-| Location | `/admin/location` | Address, map URL, opening hours |
+| Email verification | Customer registration | Branded HTML with verification link |
+| Booking confirmation | Booking created | Booking reference, service, date/time |
+| Booking reminder | 24h before appointment (cron) | Service, date/time, location, WhatsApp link |
+| Password reset | "Forgot password" request | Reset link (60 min expiry) |
+
+### Email template style
+- Background: `#FAF8F5` (brand cream)
+- Heading font: Georgia (web-safe serif, matches Playfair display feel)
+- Body font: Arial (web-safe sans-serif)
+- Accent colour: `#C9A96E` (brand gold)
+- CTA button: `#1A1A2E` (brand navy) with cream text
 
 ---
 
-## 9. WhatsApp Order Message Format
+## 10. Database Schema — Complete (17 tables)
 
-```
-Hello Lawluxe Nails! 💅
-
-I'd like to place an order:
-
-• 1x Classic Press-On Set
-  → Shape: Almond | Length: Medium | Colour: Nude
-
-Subtotal: ₦25,000
-
-Customer Name: Amara Johnson
-Phone: +2348012345678
-
-Order ID: LLN-00001
-```
-
----
-
-## 10. Database Schema — Complete (14 tables)
+*(All 14 tables from v4.0 remain. 3 new tables added.)*
 
 ```sql
--- Phase 1 core tables
-create table customers (
-  id uuid primary key default gen_random_uuid(),
-  name text not null,
-  email text unique not null,
-  password_hash text not null,
-  created_at timestamptz default now()
+-- ─── v4.0 tables (unchanged) ────────────────────────────────────────────────
+-- customers, products, customisation_options, orders, slots, bookings,
+-- gallery_images, specialists, testimonials, admin_users,
+-- services, faqs, service_prices, location_settings
+
+-- ─── Phase 5 additions ──────────────────────────────────────────────────────
+
+-- Email verification tokens
+create table email_verification_tokens (
+  id         uuid primary key default gen_random_uuid(),
+  customer_id uuid references customers(id) on delete cascade,
+  token       text unique not null,
+  expires_at  timestamptz not null,
+  used_at     timestamptz,
+  created_at  timestamptz default now()
 );
 
-create table products (
-  id uuid primary key default gen_random_uuid(),
-  name text not null,
-  slug text unique not null,
-  description text,
-  category text not null check (category in ('press-on','kit','custom','service')),
-  base_price numeric(10,2) not null default 0,
-  images jsonb default '[]',
-  is_available boolean default true,
-  is_featured boolean default false,
-  created_at timestamptz default now()
+-- Password reset tokens
+create table password_reset_tokens (
+  id          uuid primary key default gen_random_uuid(),
+  customer_id uuid references customers(id) on delete cascade,
+  token       text unique not null,
+  expires_at  timestamptz not null,
+  used_at     timestamptz,
+  created_at  timestamptz default now()
 );
 
-create table customisation_options (
-  id uuid primary key default gen_random_uuid(),
-  product_id uuid references products(id) on delete cascade,
-  option_type text not null check (option_type in ('size','shape','colour','length')),
-  label text not null,
-  price_modifier numeric(10,2) default 0
-);
-
-create table orders (
-  id uuid primary key default gen_random_uuid(),
-  order_number text unique not null,
-  customer_name text not null,
-  customer_phone text not null,
-  items jsonb not null default '[]',
-  total_price numeric(10,2) not null default 0,
-  status text default 'pending' check (status in ('pending','confirmed','completed','cancelled')),
-  notes text,
-  created_at timestamptz default now()
-);
-
-create table slots (
-  id uuid primary key default gen_random_uuid(),
-  date date not null,
-  start_time time not null,
-  end_time time not null,
-  is_available boolean default true,
-  service_type text,
-  created_at timestamptz default now()
-);
-
-create table bookings (
-  id uuid primary key default gen_random_uuid(),
-  booking_reference text unique not null,
-  customer_id uuid references customers(id),
-  customer_name text not null,
-  customer_phone text not null,
-  service_type text not null check (service_type in ('manicure','pedicure','wig_revamp','wigging')),
-  slot_id uuid references slots(id),
-  status text default 'pending' check (status in ('pending','confirmed','completed','cancelled')),
-  notes text,
-  created_at timestamptz default now()
-);
-
-create table gallery_images (
-  id uuid primary key default gen_random_uuid(),
-  cloudinary_url text not null,
-  cloudinary_public_id text,
-  caption text,
-  display_order integer default 0,
-  created_at timestamptz default now()
-);
-
-create table specialists (
-  id uuid primary key default gen_random_uuid(),
-  name text not null,
-  role text not null,
-  photo_url text not null,
-  display_order integer default 0,
-  created_at timestamptz default now()
-);
-
-create table testimonials (
-  id uuid primary key default gen_random_uuid(),
-  customer_name text not null,
-  location text,
-  quote text not null,
-  avatar_url text,
-  is_visible boolean default true,
-  display_order integer default 0,
-  created_at timestamptz default now()
-);
-
-create table admin_users (
-  id uuid primary key default gen_random_uuid(),
-  email text unique not null,
-  password_hash text not null,
-  created_at timestamptz default now()
-);
-
--- Phase 2C tables (new pages)
-create table services (
-  id uuid primary key default gen_random_uuid(),
-  name text not null,
-  description text not null,
-  duration text,
-  starting_price numeric(10,2),
-  image_url text,
-  icon text default 'sparkles',
-  is_visible boolean default true,
-  display_order integer default 0,
-  created_at timestamptz default now()
-);
-
-create table faqs (
-  id uuid primary key default gen_random_uuid(),
-  question text not null,
-  answer text not null,
-  category text default 'general',
-  is_visible boolean default true,
-  display_order integer default 0,
-  created_at timestamptz default now()
-);
-
-create table service_prices (
-  id uuid primary key default gen_random_uuid(),
-  category text not null,
-  name text not null,
-  price numeric(10,2) not null,
-  description text,
-  duration text,
-  is_visible boolean default true,
-  display_order integer default 0,
-  created_at timestamptz default now()
-);
-
-create table location_settings (
-  id uuid primary key default gen_random_uuid(),
-  business_name text default 'Lawluxe Nails',
-  address_line1 text not null default 'Lagos, Nigeria',
-  address_line2 text,
-  city text default 'Lagos',
-  state text default 'Lagos State',
-  country text default 'Nigeria',
-  phone text default '+2347042505062',
-  whatsapp text default '2347042505062',
-  email text,
-  google_maps_embed_url text,
-  opening_hours jsonb default '[]',
-  created_at timestamptz default now()
-);
+-- customers table: add email_verified column
+alter table customers
+  add column if not exists email_verified boolean default false,
+  add column if not exists email_verified_at timestamptz,
+  add column if not exists notification_reminders boolean default true;
 ```
 
 ---
 
-## 11. Fallback Image Strategy
+## 11. Fallback Image Strategy (unchanged from v4.0)
 
-All fallback images live in `lib/images.ts` using stable Unsplash URLs.
-DB values from Cloudinary override fallbacks automatically when admin uploads real content.
-
-| Section | Fallback |
-|---|---|
-| Hero photo | `IMAGES.hero` |
-| About collage back | `IMAGES.aboutBack` |
-| About collage front | `IMAGES.aboutFront` |
-| Price guide manicure thumb | `IMAGES.manicureThumb` |
-| Price guide pedicure thumb | `IMAGES.pedicureThumb` |
-| Gallery teaser | `IMAGES.galleryTeaser` |
-| Specialists (3 portraits) | `IMAGES.specialists[0..2]` |
+All fallback images in `lib/images.ts` using Unsplash URLs.
 
 ---
 
@@ -418,12 +215,14 @@ DB values from Cloudinary override fallbacks automatically when admin uploads re
 
 | Layer | Choice | Version |
 |---|---|---|
-| Framework | Next.js | **15.x** (NOT 16.x) |
+| Framework | Next.js | **15.x** |
 | Language | TypeScript | latest |
-| Styling | Tailwind CSS | **3.4.x** (NOT v4) |
-| Database | Supabase | latest client |
-| Auth | NextAuth.js | **4.x** (NOT v5) |
-| Images | Cloudinary | latest SDK |
+| Styling | Tailwind CSS | **3.4.x** |
+| Database | Supabase | latest |
+| Auth (customer) | NextAuth.js | **4.x** — separate instance |
+| Auth (admin) | NextAuth.js | **4.x** — separate instance |
+| Email | **Resend** | latest ← NEW |
+| Images | Cloudinary | latest |
 | Lightbox | yet-another-react-lightbox | latest |
 | Cart State | Zustand | latest |
 | Icons | Lucide React | latest |
@@ -435,16 +234,26 @@ DB values from Cloudinary override fallbacks automatically when admin uploads re
 ## 13. Environment Variables
 
 ```bash
+# Supabase
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
 
+# Cloudinary
 NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
 CLOUDINARY_API_SECRET=
 
-NEXTAUTH_SECRET=
+# NextAuth — TWO SEPARATE SECRETS
+NEXTAUTH_SECRET_CUSTOMER=        ← customer auth secret
+NEXTAUTH_SECRET_ADMIN=           ← admin auth secret
+NEXTAUTH_SECRET=                 ← fallback (same as customer)
 NEXTAUTH_URL=http://localhost:3000
 
+# Resend (email) ← NEW
+RESEND_API_KEY=
+RESEND_FROM_EMAIL=noreply@lawluxenails.com
+
+# WhatsApp
 NEXT_PUBLIC_WHATSAPP_NUMBER=2347042505062
 ```

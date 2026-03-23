@@ -1,12 +1,12 @@
 // app/api/slots/[id]/route.ts
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { adminAuthOptions } from '@/lib/auth-admin'
 
 interface Props { params: Promise<{ id: string }> }
 
 async function requireAdmin() {
-  const session = await getServerSession(authOptions)
+  const session = await getServerSession(adminAuthOptions)
   return session && session.user.role === 'admin'
 }
 

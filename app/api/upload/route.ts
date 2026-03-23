@@ -1,11 +1,11 @@
 // app/api/upload/route.ts
 import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { adminAuthOptions } from '@/lib/auth-admin'
 import { getSignedUploadParams } from '@/lib/cloudinary'
 
 export async function GET() {
   try {
-    const session = await getServerSession(authOptions)
+    const session = await getServerSession(adminAuthOptions)
     if (!session || session.user.role !== 'admin') {
       return Response.json({ error: 'Unauthorised' }, { status: 401 })
     }

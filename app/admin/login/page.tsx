@@ -34,6 +34,7 @@ function AdminLoginForm() {
         email: email.toLowerCase(),
         password,
         redirect: false,
+        basePath: '/api/auth/admin',
       })
 
       if (res?.error) {

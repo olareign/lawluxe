@@ -1,6 +1,6 @@
 // app/(public)/booking/page.tsx
 import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { customerAuthOptions } from '@/lib/auth-customer'
 import { redirect } from 'next/navigation'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import BookingForm from '@/components/booking/BookingForm'
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 }
 
 export default async function BookingPage() {
-  const session = await getServerSession(authOptions)
+  const session = await getServerSession(customerAuthOptions)
 
   if (!session) {
     redirect('/login?next=/booking')

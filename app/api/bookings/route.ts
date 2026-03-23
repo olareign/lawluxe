@@ -1,11 +1,12 @@
 // app/api/bookings/route.ts
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { adminAuthOptions } from '@/lib/auth-admin'
+import { customerAuthOptions } from '@/lib/auth-customer'
 
 export async function POST(request: Request) {
   try {
-    const session = await getServerSession(authOptions)
+    const session = await getServerSession(customerAuthOptions)
     if (!session) {
       return Response.json({ error: 'You must be logged in to book.' }, { status: 401 })
     }
@@ -52,15 +53,29 @@ export async function POST(request: Request) {
 }
 
 export async function GET() {
-  const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') {
-    return Response.json({ error: 'Unauthorised' }, { status: 401 })
+  // Check for Admin session first
+  let session = await getServerSession(adminAuthOptions)
+  const isAdmin = !!(session && session.user.role === 'admin')
+
+  if (!isAdmin) {
+    // Check for Customer session
+    session = await getServerSession(customerAuthOptions)
   }
+
+  if (!session) return Response.json({ error: 'Unauthorised' }, { status: 401 })
+
   const supabase = createServerSupabaseClient()
-  const { data, error } = await supabase
+  let query = supabase
     .from('bookings')
     .select('*, slots(date, start_time, end_time)')
-    .order('created_at', { ascending: false })
+
+  // If not admin, only show own bookings
+  if (!isAdmin) {
+    query = query.eq('customer_id', session.user.id)
+  }
+
+  const { data, error } = await query.order('created_at', { ascending: false })
+  
   if (error) return Response.json({ error: error.message }, { status: 500 })
   return Response.json(data)
 }

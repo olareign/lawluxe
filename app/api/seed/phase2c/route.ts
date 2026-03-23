@@ -1,10 +1,10 @@
 // app/api/seed/phase2c/route.ts
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { adminAuthOptions } from '@/lib/auth-admin'
 
 export async function GET() {
-  const session = await getServerSession(authOptions)
+  const session = await getServerSession(adminAuthOptions)
   if (!session || session.user.role !== 'admin') {
     return Response.json({ error: 'Unauthorised' }, { status: 401 })
   }
