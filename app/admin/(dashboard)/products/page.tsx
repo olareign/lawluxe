@@ -1,213 +1,203 @@
-// app/admin/products/page.tsx
+// app/admin/(dashboard)/products/page.tsx
 'use client'
 
-import { useState, useEffect } from 'react'
-import { Plus, Pencil, Trash2, ExternalLink } from 'lucide-react'
-import DataTable from '@/components/admin/DataTable'
-import Modal from '@/components/ui/Modal'
-import ProductForm from '@/components/admin/ProductForm'
-import Button from '@/components/ui/Button'
-import Badge from '@/components/ui/Badge'
-import { formatPrice } from '@/lib/utils'
-import type { Product } from '@/types'
+import { useState, useEffect, useCallback } from 'react'
+import { Plus, Pencil, Trash2, X } from 'lucide-react'
 import Image from 'next/image'
+import ImageUploader from '@/components/admin/ImageUploader'
+import ConfirmDialog from '@/components/admin/ConfirmDialog'
+import StatusBadge   from '@/components/admin/StatusBadge'
+import { generateSlug, formatPrice } from '@/lib/utils'
+import type { Product } from '@/types'
+
+const CATEGORIES = ['press-on', 'kit', 'custom', 'service']
+
+const emptyForm = { name: '', slug: '', category: 'press-on', base_price: 0, description: '', images: [] as string[], is_available: true, is_featured: false }
 
 export default function AdminProductsPage() {
-  const [products, setProducts] = useState<Product[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [editingProduct, setEditingProduct] = useState<Product | undefined>(undefined)
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [products, setProducts]   = useState<Product[]>([])
+  const [loading,  setLoading]    = useState(true)
+  const [showForm, setShowForm]   = useState(false)
+  const [editing,  setEditing]    = useState<Product | null>(null)
+  const [form,     setForm]       = useState(emptyForm)
+  const [saving,   setSaving]     = useState(false)
+  const [deleting, setDeleting]   = useState<string | null>(null)
+  const [error,    setError]      = useState('')
 
-  const fetchProducts = async () => {
-    setIsLoading(true)
-    try {
-      const res = await fetch('/api/products')
-      const data = await res.json()
-      setProducts(data)
-    } catch (err) {
-      console.error('Failed to fetch products:', err)
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    fetchProducts()
+  const load = useCallback(async () => {
+    setLoading(true)
+    const res  = await fetch('/api/products')
+    const data = await res.json()
+    setProducts(Array.isArray(data) ? data : [])
+    setLoading(false)
   }, [])
 
-  const handleCreate = () => {
-    setEditingProduct(undefined)
-    setIsModalOpen(true)
+  useEffect(() => { load() }, [load])
+
+  function openCreate() {
+    setEditing(null)
+    setForm(emptyForm)
+    setError('')
+    setShowForm(true)
   }
 
-  const handleEdit = (product: Product) => {
-    setEditingProduct(product)
-    setIsModalOpen(true)
+  function openEdit(p: Product) {
+    setEditing(p)
+    setForm({ name: p.name, slug: p.slug, category: p.category, base_price: p.base_price, description: p.description ?? '', images: p.images ?? [], is_available: p.is_available, is_featured: p.is_featured })
+    setError('')
+    setShowForm(true)
   }
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this product?')) return
-
+  async function handleSave() {
+    if (!form.name.trim()) { setError('Name is required.'); return }
+    setSaving(true)
+    setError('')
     try {
-      const res = await fetch(`/api/products/${id}`, { method: 'DELETE' })
-      if (res.ok) {
-        setProducts(products.filter((p) => p.id !== id))
-      }
-    } catch (err) {
-      console.error('Delete failed:', err)
-    }
+      const slug    = form.slug || generateSlug(form.name)
+      const payload = { ...form, slug }
+      const method  = editing ? 'PATCH' : 'POST'
+      const url     = editing ? `/api/products/${editing.id}` : '/api/products'
+      const res     = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      if (!res.ok) { const d = await res.json(); setError(d.error ?? 'Save failed.'); return }
+      setShowForm(false)
+      await load()
+    } catch { setError('Something went wrong.') }
+    finally { setSaving(false) }
   }
 
-  const handleSubmit = async (data: Partial<Product>) => {
-    setIsSubmitting(true)
-    try {
-      const url = editingProduct 
-        ? `/api/products/${editingProduct.id}` 
-        : '/api/products'
-      const method = editingProduct ? 'PATCH' : 'POST'
-
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      })
-
-      if (res.ok) {
-        setIsModalOpen(false)
-        fetchProducts()
-      } else {
-        const error = await res.json()
-        alert(error.error || 'Failed to save product')
-      }
-    } catch (err) {
-      console.error('Save failed:', err)
-      alert('Something went wrong')
-    } finally {
-      setIsSubmitting(false)
-    }
+  async function handleDelete(id: string) {
+    setDeleting(id)
+    await fetch(`/api/products/${id}`, { method: 'DELETE' })
+    setDeleting(null)
+    await load()
   }
 
-  const columns = [
-    {
-      key: 'image',
-      header: 'Image',
-      render: (p: Product) => (
-        <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-gray-100">
-          <Image
-            src={p.images[0] || '/placeholder.png'}
-            alt={p.name}
-            fill
-            className="object-cover"
-          />
-        </div>
-      )
-    },
-    {
-      key: 'name',
-      header: 'Product',
-      sortable: true,
-      render: (p: Product) => (
-        <div className="max-w-[200px]">
-          <p className="font-medium text-brand-navy truncate">{p.name}</p>
-          <p className="text-xs text-gray-400 truncate">{p.slug}</p>
-        </div>
-      )
-    },
-    {
-      key: 'category',
-      header: 'Category',
-      sortable: true,
-      render: (p: Product) => <Badge variant={p.category}>{p.category}</Badge>
-    },
-    {
-      key: 'base_price',
-      header: 'Price',
-      sortable: true,
-      render: (p: Product) => <span className="font-medium">{formatPrice(p.base_price)}</span>
-    },
-    {
-      key: 'status',
-      header: 'Status',
-      render: (p: Product) => (
-        <div className="flex flex-col gap-1">
-          {p.is_available ? (
-            <Badge variant="success" className="w-fit py-0.5 px-2 text-[10px]">Available</Badge>
-          ) : (
-            <Badge variant="error" className="w-fit py-0.5 px-2 text-[10px]">Hidden</Badge>
-          )}
-          {p.is_featured && (
-            <Badge variant="custom" className="w-fit py-0.5 px-2 text-[10px]">Featured</Badge>
-          )}
-        </div>
-      )
-    },
-    {
-      key: 'actions',
-      header: '',
-      render: (p: Product) => (
-        <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-          <a 
-            href={`/shop/${p.slug}`} 
-            target="_blank" 
-            rel="noopener noreferrer"
-            className="p-2 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-brand-navy transition-all"
-            title="View in Shop"
-          >
-            <ExternalLink className="w-4 h-4" />
-          </a>
-          <button 
-            onClick={() => handleEdit(p)}
-            className="p-2 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-brand-navy transition-all"
-            title="Edit"
-          >
-            <Pencil className="w-4 h-4" />
-          </button>
-          <button 
-            onClick={() => handleDelete(p.id)}
-            className="p-2 rounded-lg hover:bg-red-50 text-gray-400 hover:text-status-error transition-all"
-            title="Delete"
-          >
-            <Trash2 className="w-4 h-4" />
-          </button>
-        </div>
-      )
-    }
-  ]
+  const inputClass = "w-full px-3 py-2.5 rounded-md bg-white border border-gray-200 font-body text-sm text-brand-navy focus:outline-none focus:border-brand-gold focus:shadow-gold-glow"
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-2xl font-medium text-brand-navy">Products</h1>
-          <p className="font-body text-sm text-gray-500">Manage your shop inventory and custom sets.</p>
+          <p className="font-body text-sm text-gray-500 mt-0.5">{products.length} product{products.length !== 1 ? 's' : ''}</p>
         </div>
-        <Button onClick={handleCreate} className="w-full sm:w-auto">
-          <Plus className="w-4 h-4 mr-2" />
-          Add Product
-        </Button>
+        <button onClick={openCreate} className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-brand-navy text-brand-cream font-body text-sm font-medium hover:bg-brand-navy-light transition-colors duration-150">
+          <Plus className="w-4 h-4" /> Add Product
+        </button>
       </div>
 
-      <DataTable
-        columns={columns}
-        data={products}
-        isLoading={isLoading}
-        searchKey="name"
-        searchPlaceholder="Search products..."
-      />
+      {/* Table */}
+      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse min-w-[640px]">
+            <thead className="bg-gray-50 border-b border-gray-100">
+              <tr>
+                {['Image', 'Name', 'Category', 'Price', 'Status', 'Actions'].map((h) => (
+                  <th key={h} className="px-4 py-3 font-body text-xs font-medium text-gray-500 uppercase tracking-wider whitespace-nowrap">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr><td colSpan={6} className="px-4 py-8 text-center font-body text-sm text-gray-400">Loading…</td></tr>
+              ) : products.length === 0 ? (
+                <tr><td colSpan={6} className="px-4 py-8 text-center font-body text-sm text-gray-400">No products yet. Add your first product.</td></tr>
+              ) : products.map((p) => (
+                <tr key={p.id} className="border-b border-gray-50 last:border-b-0 hover:bg-gray-50 transition-colors duration-150 group">
+                  <td className="px-4 py-3">
+                    <div className="relative w-10 h-10 rounded-md overflow-hidden bg-gray-100 flex-shrink-0">
+                      {p.images?.[0] ? (
+                        <Image src={p.images[0]} alt={p.name} fill className="object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-lg">💅</div>
+                      )}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3">
+                    <p className="font-body text-sm font-medium text-brand-navy">{p.name}</p>
+                    <p className="font-body text-xs text-gray-400">{p.slug}</p>
+                  </td>
+                  <td className="px-4 py-3 font-body text-sm text-gray-500 capitalize">{p.category}</td>
+                  <td className="px-4 py-3 font-body text-sm text-brand-navy">{formatPrice(p.base_price)}</td>
+                  <td className="px-4 py-3"><StatusBadge status={p.is_available ? 'confirmed' : 'cancelled'} /></td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+                      <button onClick={() => openEdit(p)} className="p-1.5 rounded-md text-gray-400 hover:text-brand-navy hover:bg-gray-100 transition-colors duration-150" aria-label="Edit"><Pencil className="w-4 h-4" /></button>
+                      <button onClick={() => setDeleting(p.id)} className="p-1.5 rounded-md text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors duration-150" aria-label="Delete"><Trash2 className="w-4 h-4" /></button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
-      <Modal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        title={editingProduct ? 'Edit Product' : 'Add New Product'}
-        maxWidth="2xl"
-      >
-        <ProductForm
-          initialData={editingProduct}
-          onSubmit={handleSubmit}
-          isLoading={isSubmitting}
+      {/* Form drawer */}
+      {showForm && (
+        <div className="fixed inset-0 z-50 flex">
+          <div className="flex-1 bg-black/40" onClick={() => setShowForm(false)} />
+          <div className="w-full sm:max-w-lg bg-white h-full overflow-y-auto shadow-xl">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 sticky top-0 bg-white z-10">
+              <h2 className="font-display text-lg font-medium text-brand-navy">{editing ? 'Edit Product' : 'Add Product'}</h2>
+              <button onClick={() => setShowForm(false)} className="p-1 rounded-md text-gray-400 hover:text-brand-navy"><X className="w-5 h-5" /></button>
+            </div>
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block font-body text-sm font-medium text-brand-navy mb-1.5">Name *</label>
+                <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value, slug: generateSlug(e.target.value) })} className={inputClass} placeholder="Classic Press-On Set" />
+              </div>
+              <div>
+                <label className="block font-body text-sm font-medium text-brand-navy mb-1.5">Slug</label>
+                <input value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} className={inputClass} placeholder="auto-generated" />
+              </div>
+              <div>
+                <label className="block font-body text-sm font-medium text-brand-navy mb-1.5">Category *</label>
+                <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className={inputClass}>
+                  {CATEGORIES.map((c) => <option key={c} value={c} className="capitalize">{c}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block font-body text-sm font-medium text-brand-navy mb-1.5">Base Price (₦) *</label>
+                <input type="number" min={0} value={form.base_price} onChange={(e) => setForm({ ...form, base_price: Number(e.target.value) })} className={inputClass} />
+              </div>
+              <div>
+                <label className="block font-body text-sm font-medium text-brand-navy mb-1.5">Description</label>
+                <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} className={`${inputClass} resize-none`} />
+              </div>
+              <ImageUploader
+                label="Product Images"
+                value={form.images}
+                onChange={(urls) => setForm({ ...form, images: urls })}
+                maxImages={5}
+                folder="lawluxe/products"
+              />
+              <div className="flex items-center gap-6">
+                <label className="flex items-center gap-2 cursor-pointer group">
+                  <input type="checkbox" checked={form.is_available} onChange={(e) => setForm({ ...form, is_available: e.target.checked })} className="rounded border-gray-300 text-brand-navy" />
+                  <span className="font-body text-sm text-brand-navy group-hover:text-brand-gold transition-colors">Available</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer group">
+                  <input type="checkbox" checked={form.is_featured} onChange={(e) => setForm({ ...form, is_featured: e.target.checked })} className="rounded border-gray-300 text-brand-navy" />
+                  <span className="font-body text-sm text-brand-navy group-hover:text-brand-gold transition-colors">Featured on homepage</span>
+                </label>
+              </div>
+              {error && <p className="font-body text-xs text-status-error" role="alert">{error}</p>}
+              <button onClick={handleSave} disabled={saving} className="w-full inline-flex items-center justify-center px-6 py-3 rounded-md bg-brand-navy text-brand-cream font-body text-sm font-medium hover:bg-brand-navy-light transition-colors duration-150 disabled:opacity-40">
+                {saving ? 'Saving…' : editing ? 'Save Changes' : 'Add Product'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {deleting && (
+        <ConfirmDialog
+          message="Are you sure you want to delete this product?"
+          onConfirm={() => handleDelete(deleting)}
+          onCancel={() => setDeleting(null)}
         />
-      </Modal>
+      )}
     </div>
   )
 }

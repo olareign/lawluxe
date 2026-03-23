@@ -1,4 +1,4 @@
-// app/admin/gallery/page.tsx
+// app/admin/(dashboard)/gallery/page.tsx
 'use client'
 
 import { useState, useEffect } from 'react'

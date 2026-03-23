@@ -2,21 +2,21 @@
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import cloudinary from '@/lib/cloudinary'
 
 interface Props { params: Promise<{ id: string }> }
 
 async function requireAdmin() {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') return false
-  return true
+  return session && session.user.role === 'admin'
 }
 
 export async function PATCH(req: Request, { params }: Props) {
   if (!(await requireAdmin())) return Response.json({ error: 'Unauthorised' }, { status: 401 })
   const { id } = await params
-  const body = await req.json()
+  const body   = await req.json()
   const supabase = createServerSupabaseClient()
-  const { data, error } = await supabase.from('gallery').update(body).eq('id', id).select().single()
+  const { data, error } = await supabase.from('gallery_images').update(body).eq('id', id).select().single()
   if (error) return Response.json({ error: error.message }, { status: 500 })
   return Response.json(data)
 }
@@ -25,7 +25,11 @@ export async function DELETE(_: Request, { params }: Props) {
   if (!(await requireAdmin())) return Response.json({ error: 'Unauthorised' }, { status: 401 })
   const { id } = await params
   const supabase = createServerSupabaseClient()
-  const { error } = await supabase.from('gallery').delete().eq('id', id)
+  const { data: img } = await supabase.from('gallery_images').select('cloudinary_public_id').eq('id', id).single()
+  if (img?.cloudinary_public_id) {
+    await cloudinary.uploader.destroy(img.cloudinary_public_id)
+  }
+  const { error } = await supabase.from('gallery_images').delete().eq('id', id)
   if (error) return Response.json({ error: error.message }, { status: 500 })
   return Response.json({ ok: true })
 }

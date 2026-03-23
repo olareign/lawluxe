@@ -231,7 +231,8 @@ export default function AdminServicesPage() {
             value={imageUrls}
             onChange={setImageUrls}
             maxImages={1}
-            label="Service Banner Image"
+            label="Service Image"
+            folder="lawluxe/services"
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -240,7 +241,7 @@ export default function AdminServicesPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
-              placeholder="e.g. Signature Pedicure"
+              placeholder="e.g. Classic Manicure"
             />
             <Input
               label="Starting Price (₦)"
@@ -255,7 +256,7 @@ export default function AdminServicesPage() {
             label="Duration"
             value={duration}
             onChange={(e) => setDuration(e.target.value)}
-            placeholder="e.g. 60 mins"
+            placeholder="e.g. 45 mins"
           />
 
           <div>
@@ -266,7 +267,7 @@ export default function AdminServicesPage() {
               required
               rows={4}
               className="w-full px-4 py-3 rounded-md bg-white border border-gray-200 font-body text-sm text-brand-navy focus:outline-none focus:border-brand-gold focus:shadow-gold-glow transition-all resize-none"
-              placeholder="Service details and inclusions..."
+              placeholder="A brief description of the service..."
             />
           </div>
 
@@ -276,7 +277,7 @@ export default function AdminServicesPage() {
               disabled={isSubmitting}
               className="min-w-[140px]"
             >
-              {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : editingService ? 'Update' : 'Save'}
+              {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : editingService ? 'Update Service' : 'Add Service'}
             </Button>
           </div>
         </form>

@@ -51,7 +51,8 @@ export default function RegisterPage() {
       } else {
         router.push('/booking')
       }
-    } catch {
+    } catch (error) {
+      console.log( "ERROR: ", error)
       setError('Something went wrong. Please try again.')
     } finally {
       setLoading(false)

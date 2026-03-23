@@ -188,23 +188,24 @@ export default function AdminSpecialistsPage() {
             value={avatarUrls}
             onChange={setAvatarUrls}
             maxImages={1}
-            label="Avatar Photo"
+            label="Specialist Photo"
+            folder="lawluxe/specialists"
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
-              label="Full Name"
+              label="Name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
-              placeholder="e.g. Amara Johnson"
+              placeholder="e.g. Jane Doe"
             />
             <Input
               label="Role"
               value={role}
               onChange={(e) => setRole(e.target.value)}
               required
-              placeholder="e.g. Senior Nail Artist"
+              placeholder="e.g. Lead Nail Artist"
             />
           </div>
 
@@ -215,7 +216,7 @@ export default function AdminSpecialistsPage() {
               onChange={(e) => setBio(e.target.value)}
               rows={4}
               className="w-full px-4 py-3 rounded-md bg-white border border-gray-200 font-body text-sm text-brand-navy focus:outline-none focus:border-brand-gold focus:shadow-gold-glow transition-all resize-none"
-              placeholder="Brief professional background..."
+              placeholder="A short bio about the specialist..."
             />
           </div>
 
@@ -225,7 +226,7 @@ export default function AdminSpecialistsPage() {
               disabled={isSubmitting}
               className="min-w-[140px]"
             >
-              {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : editingSpecialist ? 'Update' : 'Save'}
+              {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : editingSpecialist ? 'Update Specialist' : 'Add Specialist'}
             </Button>
           </div>
         </form>

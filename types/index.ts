@@ -98,6 +98,19 @@ export interface Specialist {
   created_at:    string
 }
 
+export interface User {
+  id:    string
+  email: string
+  name:  string
+  role:  'admin' | 'customer'
+}
+
+declare module 'next-auth' {
+  interface Session {
+    user: User
+  }
+}
+
 export interface Testimonial {
   id:            string
   customer_name: string

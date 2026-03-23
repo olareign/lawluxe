@@ -35,7 +35,13 @@ export async function POST(request: Request) {
       password_hash,
     })
 
-    if (error) throw error
+    if (error) {
+      console.error('Insert error:', error)
+      if (error.code === 'PGRST205' || error.code === '42P01') {
+        return Response.json({ error: 'Database table "customers" is missing. Please run the SQL in PRD Section 10.' }, { status: 500 })
+      }
+      throw error
+    }
 
     return Response.json({ ok: true }, { status: 201 })
   } catch (err) {

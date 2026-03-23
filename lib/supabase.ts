@@ -89,10 +89,14 @@ export async function getProductBySlug(
 export async function getGalleryImages(limit?: number): Promise<GalleryImage[]> {
   try {
     // Try sorting by display_order first
-    const { data, error } = await supabase
+    let query = supabase
       .from('gallery_images')
       .select('*')
       .order('display_order', { ascending: true })
+
+    if (limit) query = query.limit(limit)
+
+    const { data, error } = await query
 
     if (error) {
       // If display_order doesn't exist, fallback to created_at

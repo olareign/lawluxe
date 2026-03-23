@@ -141,13 +141,16 @@ export default function AdminBookingsPage() {
         <p className="font-body text-sm text-gray-500">Manage customer appointments and status.</p>
       </div>
 
-      <DataTable
-        columns={columns}
-        data={bookings}
-        isLoading={isLoading}
-        searchKey="customer_name"
-        searchPlaceholder="Search by customer name..."
-      />
+      <div className="overflow-x-auto">
+        <DataTable
+          columns={columns}
+          data={bookings}
+          isLoading={isLoading}
+          searchKey="customer_name"
+          searchPlaceholder="Search by customer name..."
+          tableClassName="min-w-[720px]"
+        />
+      </div>
 
       <Modal
         isOpen={!!selectedBooking}

@@ -61,8 +61,8 @@ export default function PricingTable() {
               {/* Price rows */}
               {col.items.map((item) => (
                 <div key={item.name} className="flex items-center justify-between py-2.5 border-b border-gray-100 last:border-b-0">
-                  <span className="font-body text-sm text-gray-600">{item.name}</span>
-                  <span className="font-display text-sm font-medium text-brand-navy">{formatPrice(item.price)}</span>
+                  <span className="font-body text-sm text-gray-600 min-w-0 mr-3">{item.name}</span>
+                  <span className="font-display text-sm font-medium text-brand-navy flex-shrink-0">{formatPrice(item.price)}</span>
                 </div>
               ))}
             </div>

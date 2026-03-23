@@ -198,13 +198,29 @@ export default function AdminTestimonialsPage() {
         </Button>
       </div>
 
-      <DataTable
-        columns={columns}
-        data={testimonials}
-        isLoading={isLoading}
-        searchKey="customer_name"
-        searchPlaceholder="Search by customer..."
-      />
+      <div className="overflow-x-auto rounded-lg border border-gray-100">
+        <DataTable
+          columns={columns}
+          data={testimonials}
+          isLoading={isLoading}
+          searchKey="customer_name"
+          searchPlaceholder="Search by customer..."
+          tableClassName="min-w-[720px]"
+          emptyState={
+            <div className="text-center py-12">
+              <Quote className="mx-auto h-12 w-12 text-gray-300" />
+              <h3 className="mt-2 text-sm font-medium text-brand-navy">No testimonials found</h3>
+              <p className="mt-1 text-sm text-gray-500">Get started by adding a new testimonial.</p>
+              <div className="mt-6">
+                <Button onClick={() => handleOpenModal()}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Testimonial
+                </Button>
+              </div>
+            </div>
+          }
+        />
+      </div>
 
       <Modal
         isOpen={isModalOpen}

@@ -190,6 +190,7 @@ export default function AdminSchedulePage() {
         isLoading={isLoading}
         searchKey="date"
         searchPlaceholder="Filter by date (YYYY-MM-DD)..."
+        tableClassName="min-w-[640px]"
       />
     </div>
   )

@@ -2,119 +2,121 @@
 'use client'
 
 import { useState, useRef } from 'react'
-import { Upload, X, Loader2, Image as ImageIcon } from 'lucide-react'
+import { Upload, X, Loader2 } from 'lucide-react'
 import Image from 'next/image'
-import { cn } from '@/lib/utils'
 
 interface ImageUploaderProps {
   value: string[]
   onChange: (urls: string[]) => void
   maxImages?: number
   label?: string
+  folder?: string
 }
 
 export default function ImageUploader({
   value = [],
   onChange,
   maxImages = 5,
-  label = 'Product Images'
+  label = 'Upload Images',
+  folder = 'lawluxe'
 }: ImageUploaderProps) {
-  const [isUploading, setIsUploading] = useState(false)
-  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const inputRef = useRef<HTMLInputElement>(null)
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files
-    if (!files || files.length === 0) return
+    const files = Array.from(e.target.files || [])
+    if (files.length === 0) return
 
-    setIsUploading(true)
+    if (value.length + files.length > maxImages) {
+      setError(`Maximum ${maxImages} images allowed`)
+      return
+    }
+
+    setLoading(true)
+    setError('')
+
     try {
-      const newUrls = [...value]
+      // Get signed upload params from our API
+      const paramsRes = await fetch('/api/upload')
+      if (!paramsRes.ok) throw new Error('Failed to get upload params')
+      const { signature, timestamp, cloudName, apiKey } = await paramsRes.json()
 
-      for (let i = 0; i < files.length; i++) {
-        if (newUrls.length >= maxImages) break
-
-        const file = files[i]
-        
-        // 1. Get signed params from our API
-        const res = await fetch('/api/upload')
-        const { signature, timestamp, apiKey, cloudName } = await res.json()
-
-        // 2. Upload directly to Cloudinary
+      const uploadPromises = files.map(async (file) => {
         const formData = new FormData()
         formData.append('file', file)
-        formData.append('signature', signature)
-        formData.append('timestamp', timestamp.toString())
-        formData.append('api_key', apiKey)
         formData.append('upload_preset', 'lawluxe_products')
+        formData.append('signature', signature)
+        formData.append('timestamp', String(timestamp))
+        formData.append('api_key', apiKey)
+        formData.append('folder', folder)
 
         const uploadRes = await fetch(
           `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
           { method: 'POST', body: formData }
         )
         const data = await uploadRes.json()
+        if (!uploadRes.ok) throw new Error(data.error?.message ?? 'Upload failed')
+        return data.secure_url as string
+      })
 
-        if (data.secure_url) {
-          newUrls.push(data.secure_url)
-        }
-      }
-
-      onChange(newUrls)
+      const newUrls = await Promise.all(uploadPromises)
+      onChange([...value, ...newUrls])
     } catch (err) {
-      console.error('Upload failed:', err)
-      alert('Failed to upload image. Please check your connection and Cloudinary settings.')
+      console.error('Upload error:', err)
+      setError((err as Error).message ?? 'Upload failed')
     } finally {
-      setIsUploading(false)
-      if (fileInputRef.current) fileInputRef.current.value = ''
+      setLoading(false)
+      if (inputRef.current) inputRef.current.value = ''
     }
   }
 
-  const removeImage = (urlToRemove: string) => {
-    onChange(value.filter((url) => url !== urlToRemove))
+  const removeImage = (index: number) => {
+    const newValue = [...value]
+    newValue.splice(index, 1)
+    onChange(newValue)
   }
 
   return (
     <div className="space-y-3">
-      <label className="block font-body text-sm font-medium text-brand-navy">
-        {label} <span className="font-normal text-gray-400">({value.length}/{maxImages})</span>
-      </label>
+      {label && (
+        <label className="block font-body text-sm font-medium text-brand-navy">
+          {label}
+        </label>
+      )}
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-        {/* Existing Images */}
-        {value.map((url) => (
-          <div key={url} className="relative aspect-square rounded-xl overflow-hidden border border-gray-200 group">
+      <div className="flex flex-wrap gap-4">
+        {value.map((url, index) => (
+          <div key={url + index} className="relative w-24 h-24 rounded-lg overflow-hidden border border-gray-100 group">
             <Image
               src={url}
-              alt="Uploaded image"
+              alt={`Upload ${index + 1}`}
               fill
               className="object-cover"
             />
             <button
               type="button"
-              onClick={() => removeImage(url)}
-              className="absolute top-1.5 right-1.5 p-1.5 rounded-full bg-white/80 text-brand-navy hover:bg-brand-navy hover:text-white transition-all opacity-0 group-hover:opacity-100"
+              onClick={() => removeImage(index)}
+              className="absolute top-1 right-1 p-1 rounded-full bg-red-500 text-white opacity-0 group-hover:opacity-100 transition-opacity"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-3 h-3" />
             </button>
           </div>
         ))}
 
-        {/* Upload Button */}
         {value.length < maxImages && (
           <button
             type="button"
-            disabled={isUploading}
-            onClick={() => fileInputRef.current?.click()}
-            className={cn(
-              "relative aspect-square rounded-xl border-2 border-dashed border-gray-200 flex flex-col items-center justify-center gap-2 text-gray-400 hover:border-brand-gold hover:text-brand-gold hover:bg-brand-gold/5 transition-all",
-              isUploading && "cursor-not-allowed opacity-60"
-            )}
+            onClick={() => inputRef.current?.click()}
+            disabled={loading}
+            className="w-24 h-24 flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-200 hover:border-brand-gold hover:bg-brand-cream/10 transition-all cursor-pointer disabled:opacity-50"
           >
-            {isUploading ? (
-              <Loader2 className="w-6 h-6 animate-spin text-brand-gold" />
+            {loading ? (
+              <Loader2 className="w-6 h-6 text-brand-gold animate-spin" />
             ) : (
               <>
-                <Upload className="w-6 h-6" />
-                <span className="font-body text-xs font-medium uppercase tracking-wider">Upload</span>
+                <Upload className="w-6 h-6 text-gray-400 mb-2" />
+                <span className="text-[10px] text-gray-400 font-medium">Add Image</span>
               </>
             )}
           </button>
@@ -123,18 +125,15 @@ export default function ImageUploader({
 
       <input
         type="file"
-        ref={fileInputRef}
+        ref={inputRef}
         onChange={handleUpload}
-        multiple
+        multiple={maxImages > 1}
         accept="image/*"
         className="hidden"
       />
-      
-      {value.length === 0 && !isUploading && (
-        <div className="flex items-center gap-2 p-4 rounded-xl bg-gray-50 border border-gray-100 text-gray-400">
-          <ImageIcon className="w-5 h-5" />
-          <p className="font-body text-xs">No images uploaded yet. Minimum 1 recommended.</p>
-        </div>
+
+      {error && (
+        <p className="text-xs text-status-error font-medium">{error}</p>
       )}
     </div>
   )

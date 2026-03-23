@@ -18,7 +18,7 @@ export const authOptions: NextAuthOptions = {
         const { data: user } = await supabase
           .from('customers')
           .select('*')
-          .eq('email', credentials.email)
+          .eq('email', credentials.email.toLowerCase())
           .single()
         if (!user) return null
         const ok = await bcrypt.compare(credentials.password, user.password_hash)
@@ -39,8 +39,9 @@ export const authOptions: NextAuthOptions = {
         const { data: user } = await supabase
           .from('admin_users')
           .select('*')
-          .eq('email', credentials.email)
+          .eq('email', credentials.email.toLowerCase())
           .single()
+        
         if (!user) return null
         const ok = await bcrypt.compare(credentials.password, user.password_hash)
         if (!ok) return null

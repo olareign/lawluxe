@@ -176,13 +176,16 @@ export default function AdminFaqsPage() {
         </Button>
       </div>
 
-      <DataTable
-        columns={columns}
-        data={faqs}
-        isLoading={isLoading}
-        searchKey="question"
-        searchPlaceholder="Search by question..."
-      />
+      <div className="overflow-x-auto">
+        <DataTable
+          columns={columns}
+          data={faqs}
+          isLoading={isLoading}
+          searchKey="question"
+          searchPlaceholder="Search by question..."
+          tableClassName="min-w-[640px]"
+        />
+      </div>
 
       <Modal
         isOpen={isModalOpen}

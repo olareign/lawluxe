@@ -31,15 +31,15 @@ export default async function ProductPage({ params }: Props) {
   return (
     <div className="min-h-screen">
       {/* Breadcrumb */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-        <nav className="font-body text-sm text-gray-400" aria-label="Breadcrumb">
-          <Link href="/" className="hover:text-brand-navy transition-colors duration-150">Home</Link>
-          <span className="mx-2">/</span>
-          <Link href="/shop" className="hover:text-brand-navy transition-colors duration-150">Shop</Link>
-          <span className="mx-2">/</span>
-          <span className="text-brand-navy">{product.name}</span>
-        </nav>
-      </div>
+      <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4" aria-label="Breadcrumb">
+        <ol className="flex items-center flex-wrap gap-1 font-body text-sm text-gray-400">
+          <li><Link href="/" className="hover:text-brand-navy transition-colors duration-150">Home</Link></li>
+          <li aria-hidden="true">/</li>
+          <li><Link href="/shop" className="hover:text-brand-navy transition-colors duration-150">Shop</Link></li>
+          <li aria-hidden="true">/</li>
+          <li className="text-brand-navy truncate max-w-[160px] sm:max-w-none">{product.name}</li>
+        </ol>
+      </nav>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
         <div className="grid grid-cols-1 md:grid-cols-[55%_45%] gap-12 items-start">

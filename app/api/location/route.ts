@@ -6,10 +6,12 @@ import { authOptions } from '@/lib/auth'
 export async function GET() {
   const supabase = createServerSupabaseClient()
   const { data, error } = await supabase
-    .from('location_settings')
-    .select('*')
-    .single()
-  if (error) return Response.json({ error: error.message }, { status: 500 })
+    .from('location_settings').select('*').single()
+  
+  if (error) {
+    if (error.code === 'PGRST205' || error.code === '42P01' || error.code === 'PGRST116') return Response.json({})
+    return Response.json({ error: error.message }, { status: 500 })
+  }
   return Response.json(data)
 }
 

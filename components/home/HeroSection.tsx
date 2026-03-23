@@ -65,7 +65,7 @@ export default function HeroSection({ featuredProduct }: HeroSectionProps) {
             {featuredProduct ? (
               <Link
                 href={`/shop/${featuredProduct.slug}`}
-                className="mt-4 bg-white rounded-xl border border-gray-200 shadow-sm flex items-center gap-3 p-3 max-w-[220px] hover:shadow-md transition-shadow duration-150 block"
+                className="mt-4 bg-white rounded-xl border border-gray-200 shadow-sm flex items-center gap-3 p-3 max-w-full sm:max-w-[220px] hover:shadow-md transition-shadow duration-150 block"
               >
                 <div className="relative w-14 h-16 rounded-lg overflow-hidden flex-shrink-0 bg-gray-100">
                   <Image

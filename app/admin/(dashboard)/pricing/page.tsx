@@ -168,13 +168,16 @@ export default function AdminPricingPage() {
         </Button>
       </div>
 
-      <DataTable
-        columns={columns}
-        data={prices}
-        isLoading={isLoading}
-        searchKey="name"
-        searchPlaceholder="Search service item..."
-      />
+      <div className="overflow-x-auto">
+        <DataTable
+          columns={columns}
+          data={prices}
+          isLoading={isLoading}
+          searchKey="name"
+          searchPlaceholder="Search service item..."
+          tableClassName="min-w-[640px]"
+        />
+      </div>
 
       <Modal
         isOpen={isModalOpen}

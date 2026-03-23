@@ -208,8 +208,19 @@ export default function BookingForm({ slots, customerName }: Props) {
           )}
         </div>
 
+        {/* Mobile sticky CTA — only shows on small screens */}
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-4 py-3 z-20">
+          <button
+            onClick={handleSubmit}
+            disabled={loading}
+            className="w-full inline-flex items-center justify-center px-6 py-3 rounded-md bg-brand-navy text-brand-cream font-body text-sm font-medium tracking-wide border border-brand-navy transition-all duration-150 hover:bg-brand-navy-light active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {loading ? 'Confirming…' : 'Confirm Booking'}
+          </button>
+        </div>
+
         {/* Right — Sticky summary */}
-        <div className="sticky top-24">
+        <div className="hidden lg:block sticky top-24">
           <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
             <h3 className="font-display text-lg font-medium text-brand-navy mb-5">Booking Summary</h3>
 

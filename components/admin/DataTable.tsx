@@ -18,6 +18,8 @@ interface DataTableProps<T> {
   isLoading?: boolean
   searchPlaceholder?: string
   searchKey?: keyof T
+  tableClassName?: string
+  emptyState?: React.ReactNode
 }
 
 export default function DataTable<T extends { id: string | number }>({
@@ -25,7 +27,9 @@ export default function DataTable<T extends { id: string | number }>({
   data,
   isLoading,
   searchPlaceholder = 'Search...',
-  searchKey
+  searchKey,
+  tableClassName,
+  emptyState
 }: DataTableProps<T>) {
   const [searchQuery, setSearchKey] = useState('')
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null)
@@ -83,7 +87,7 @@ export default function DataTable<T extends { id: string | number }>({
 
       {/* Table */}
       <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse">
+        <table className={cn("w-full text-left border-collapse", tableClassName)}>
           <thead className="bg-gray-50/50 border-b border-gray-100">
             <tr>
               {columns.map((col) => (

@@ -7,14 +7,13 @@ interface Props { params: Promise<{ id: string }> }
 
 async function requireAdmin() {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'admin') return false
-  return true
+  return session && session.user.role === 'admin'
 }
 
 export async function PATCH(req: Request, { params }: Props) {
   if (!(await requireAdmin())) return Response.json({ error: 'Unauthorised' }, { status: 401 })
   const { id } = await params
-  const body = await req.json()
+  const body   = await req.json()
   const supabase = createServerSupabaseClient()
   const { data, error } = await supabase.from('specialists').update(body).eq('id', id).select().single()
   if (error) return Response.json({ error: error.message }, { status: 500 })

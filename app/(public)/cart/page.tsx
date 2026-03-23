@@ -60,7 +60,7 @@ export default function CartPage() {
 
           {/* Checkout Info */}
           <div className="lg:sticky lg:top-24 space-y-6">
-            <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-8">
+            <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-6 sm:p-8">
               <h2 className="font-display text-xl font-medium text-brand-navy mb-6">Order Details</h2>
 
               <div className="space-y-4 mb-8">

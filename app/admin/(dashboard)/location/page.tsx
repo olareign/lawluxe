@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react'
 import { MapPin, Clock, Phone, Loader2, Save } from 'lucide-react'
 import Button from '@/components/ui/Button'
 import Input from '@/components/ui/Input'
-import type { LocationSettings, OpeningHour } from '@/types'
+import type { OpeningHour } from '@/types'
 
 export default function AdminLocationPage() {
   const [isLoading, setIsLoading] = useState(true)

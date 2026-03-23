@@ -56,27 +56,33 @@ export default function SlotPicker({ slots, selectedSlotId, onSelect }: Props) {
   return (
     <div>
       {/* Date tabs */}
-      <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none mb-6">
-        {dates.map((dateStr) => {
-          const { day, date } = formatDate(dateStr)
-          const isActive      = activeDate === dateStr
-          return (
-            <button
-              key={dateStr}
-              type="button"
-              onClick={() => setActiveDate(dateStr)}
-              className={cn(
-                'flex-shrink-0 flex flex-col items-center px-4 py-3 rounded-xl border cursor-pointer transition-all duration-150 min-w-[64px]',
-                isActive
-                  ? 'border-brand-gold bg-brand-navy text-brand-cream'
-                  : 'border-gray-200 hover:border-brand-gold text-brand-navy',
-              )}
-            >
-              <span className="font-body text-xs uppercase tracking-widest text-current">{day}</span>
-              <span className="font-display text-xl font-medium text-current mt-0.5">{date}</span>
-            </button>
-          )
-        })}
+      <div className="relative">
+        <div className="absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-white to-transparent" />
+        <div className="absolute inset-y-0 right-0 w-4 bg-gradient-to-l from-white to-transparent" />
+        <div className="overflow-x-auto scrollbar-none -mx-4 px-4">
+          <div className="flex gap-2 border-b border-gray-200">
+            {dates.map((dateStr) => {
+              const { day, date } = formatDate(dateStr)
+              const isActive      = activeDate === dateStr
+              return (
+                <button
+                  key={dateStr}
+                  type="button"
+                  onClick={() => setActiveDate(dateStr)}
+                  className={cn(
+                    'flex-shrink-0 flex flex-col items-center px-4 py-3 rounded-xl border cursor-pointer transition-all duration-150 min-w-[64px]',
+                    isActive
+                      ? 'border-brand-gold bg-brand-navy text-brand-cream'
+                      : 'border-gray-200 hover:border-brand-gold text-brand-navy',
+                  )}
+                >
+                  <span className="font-body text-xs uppercase tracking-widest text-current">{day}</span>
+                  <span className="font-display text-xl font-medium text-current mt-0.5">{date}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
       </div>
 
       {/* Time slots */}

@@ -30,10 +30,10 @@ export default function CartItem({ item }: { item: ICartItem }) {
 
       <div className="flex-1 min-w-0">
         <div className="flex justify-between items-start gap-2">
-          <h3 className="font-display text-base font-medium text-brand-navy truncate">{item.product.name}</h3>
+          <h3 className="font-display text-base font-medium text-brand-navy line-clamp-2">{item.product.name}</h3>
           <button
             onClick={() => removeItem(item.product.id)}
-            className="p-1 text-gray-400 hover:text-status-error transition-colors duration-150"
+            className="p-1 text-gray-400 hover:text-status-error transition-colors duration-150 flex-shrink-0"
             aria-label="Remove item"
           >
             <Trash2 className="w-4 h-4" />
