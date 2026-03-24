@@ -1,5 +1,4 @@
 // app/api/seed/phase2c/route.ts
-import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { getServerSession } from 'next-auth'
 import { adminAuthOptions } from '@/lib/auth-admin'
 

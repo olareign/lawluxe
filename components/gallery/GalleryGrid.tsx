@@ -8,6 +8,7 @@ import Image from 'next/image'
 import type { GalleryImage } from '@/types'
 
 // Dynamic import for Lightbox and its styles to prevent preloading warnings on other pages
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const Lightbox = dynamic<any>(() => import('./LightboxWrapper'), { ssr: false })
 
 interface Props {
@@ -61,10 +62,12 @@ export default function GalleryGrid({ images }: Props) {
       </div>
 
       <Lightbox
-        index={index}
-        open={index >= 0}
-        close={() => setIndex(-1)}
-        slides={slides}
+        {...({
+          index,
+          open: index >= 0,
+          close: () => setIndex(-1),
+          slides,
+        } as any)} // eslint-disable-line @typescript-eslint/no-explicit-any
       />
     </>
   )

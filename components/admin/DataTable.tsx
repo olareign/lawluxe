@@ -123,7 +123,7 @@ export default function DataTable<T extends { id: string | number }>({
             ) : sortedData.length === 0 ? (
               <tr>
                 <td colSpan={columns.length} className="px-6 py-12 text-center text-gray-400 font-body text-sm">
-                  No data found
+                  {emptyState ? emptyState : 'No data found'}
                 </td>
               </tr>
             ) : (

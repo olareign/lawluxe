@@ -57,14 +57,14 @@ export const adminAuthOptions: NextAuthOptions = {
     async jwt({ token, user }) {
       if (user) {
         token.id   = user.id
-        token.role = (user as any).role
+        token.role = (user as { role: 'admin' | 'customer' }).role
       }
       return token
     },
     async session({ session, token }) {
       if (session.user) {
-        (session.user as any).id   = token.id
-        ;(session.user as any).role = token.role
+        (session.user as { id: string }).id   = token.id as string
+        ;(session.user as { role: 'admin' | 'customer' }).role = token.role as 'admin' | 'customer'
       }
       return session
     },
