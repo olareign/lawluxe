@@ -8,7 +8,7 @@ import { AUTH_ERRORS, validatePassword } from '@/lib/auth-errors'
 async function requireCustomer(): Promise<string | null> {
   const session = await getServerSession(customerAuthOptions)
   if (!session) return null
-  return (session.user as Record<string, unknown>)?.id as string | null
+  return (session.user as unknown as Record<string, unknown>)?.id as string | null
 }
 
 export async function GET() {

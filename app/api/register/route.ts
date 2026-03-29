@@ -4,7 +4,6 @@ import crypto                         from 'crypto'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { sendEmail }       from '@/lib/email'
 import { AUTH_ERRORS, validateEmail, validatePassword } from '@/lib/auth-errors'
-import { generateEmailTemplate } from '@/lib/email-template'
 import { emailType } from '@/types'
 
 export async function POST(request: Request) {

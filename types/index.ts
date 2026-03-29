@@ -191,7 +191,7 @@ export interface sendEmailProps {
   to: string
   subject: string
   emailType: keyof typeof emailType,
-  data: Record<string, unknown>
+  data: Record<string, string | number | boolean>
 }
 
 export interface EmailTemplateProps {

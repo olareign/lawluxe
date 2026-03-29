@@ -1,4 +1,3 @@
-import type { NextApiRequest, NextApiResponse } from 'next';
 import { Resend } from 'resend';
 import { sendEmailProps } from '@/types';
 import { generateEmailTemplate } from './email-template';
@@ -30,4 +29,22 @@ export async function sendEmail(props: sendEmailProps) {
     console.error("ERROR: ", error)
     return Response.json({ error }, { status: 500 });
   }
+}
+
+export async function sendPasswordResetEmail(email: string, name: string, token: string) {
+  return sendEmail({
+    to: email,
+    subject: 'Reset your password',
+    emailType: 'PASSWORD_RESET',
+    data: { firstName: name, token }
+  });
+}
+
+export async function sendVerificationEmail(email: string, name: string, token: string) {
+  return sendEmail({
+    to: email,
+    subject: 'Verify your email',
+    emailType: 'VERIFY_EMAIL',
+    data: { firstName: name, token }
+  });
 }

@@ -66,7 +66,7 @@ export default function Navbar() {
 
   const isSecondaryActive = secondaryLinks.some((l) => pathname === l.href)
 
-  const { data: session, status } = useSession()
+  const { status } = useSession()
   
   if (status === "loading") return null
   
