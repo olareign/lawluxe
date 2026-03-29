@@ -4,14 +4,16 @@ import { useState, Suspense, useEffect } from 'react'
 import { signIn, useSession } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, Lock, Mail } from 'lucide-react'
+import { ArrowLeft, Mail } from 'lucide-react'
+import AuthAlert from '@/components/ui/AuthAlert'
+import PasswordInput from '@/components/ui/PasswordInput'
 
 function AdminLoginForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  
+
   const router = useRouter()
   const { status } = useSession()
   const searchParams = useSearchParams()
@@ -52,7 +54,7 @@ function AdminLoginForm() {
   return (
     <div className="min-h-screen bg-brand-cream flex flex-col items-center justify-center p-4">
       {/* Back to site */}
-      <Link 
+      <Link
         href="/"
         className="absolute top-8 left-8 flex items-center gap-2 text-brand-navy/60 hover:text-brand-navy transition-colors font-body text-sm"
       >
@@ -71,11 +73,7 @@ function AdminLoginForm() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
-          {error && (
-            <div className="p-4 bg-red-50 border border-red-100 rounded-xl text-red-600 text-xs font-medium text-center animate-in fade-in slide-in-from-top-2">
-              {error}
-            </div>
-          )}
+          {error && <AuthAlert type="error" message={error} />}
 
           <div className="space-y-4">
             <div>
@@ -90,7 +88,7 @@ function AdminLoginForm() {
                   type="email"
                   required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => { setEmail(e.target.value); setError('') }}
                   className="w-full pl-11 pr-4 py-3.5 rounded-xl bg-gray-50 border border-transparent font-body text-sm text-brand-navy focus:bg-white focus:border-brand-gold focus:ring-4 focus:ring-brand-gold/5 outline-none transition-all placeholder:text-gray-400"
                   placeholder="admin@lawluxenails.com"
                 />
@@ -101,19 +99,13 @@ function AdminLoginForm() {
               <label className="block font-body text-xs font-semibold text-brand-navy/60 uppercase tracking-wider mb-2 ml-1">
                 Password
               </label>
-              <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-focus-within:text-brand-gold transition-colors">
-                  <Lock className="w-4 h-4" />
-                </div>
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-11 pr-4 py-3.5 rounded-xl bg-gray-50 border border-transparent font-body text-sm text-brand-navy focus:bg-white focus:border-brand-gold focus:ring-4 focus:ring-brand-gold/5 outline-none transition-all placeholder:text-gray-400"
-                  placeholder="••••••••"
-                />
-              </div>
+              <PasswordInput
+                required
+                value={password}
+                onChange={(e) => { setPassword(e.target.value); setError('') }}
+                placeholder="••••••••"
+                className="pl-4 py-3.5 rounded-xl bg-gray-50 border border-transparent font-body text-sm text-brand-navy focus:bg-white focus:border-brand-gold focus:ring-4 focus:ring-brand-gold/5 outline-none transition-all placeholder:text-gray-400"
+              />
             </div>
           </div>
 
@@ -154,4 +146,3 @@ export default function AdminLoginPage() {
     </Suspense>
   )
 }
-

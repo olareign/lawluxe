@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation'
 import { ShoppingCart, Menu, X, ChevronDown } from 'lucide-react'
 import { useCartStore } from '@/store/cart'
 import { cn } from '@/lib/utils'
+import { signOut, useSession } from "next-auth/react"
 
 // Primary links — always visible on desktop
 const primaryLinks = [
@@ -64,6 +65,19 @@ export default function Navbar() {
   }, [])
 
   const isSecondaryActive = secondaryLinks.some((l) => pathname === l.href)
+
+  const { data: session, status } = useSession()
+  
+  if (status === "loading") return null
+  
+  const handleSignOut = async () => {
+    await signOut({ redirect: false })
+
+    localStorage.clear()
+    sessionStorage.clear()
+
+    window.location.href = "/login"
+  }
 
   return (
     <>
@@ -156,6 +170,16 @@ export default function Navbar() {
             >
               Book Now
             </Link>
+            
+            {/* Book Now CTA */}
+            {status === "authenticated" && (
+              <button 
+                onClick={() => handleSignOut()}
+                className="hidden lg:inline-flex items-center justify-center px-4 py-2 text-xs rounded-md bg-red-500 text-brand-cream font-body font-medium tracking-wide border border-red-500 transition-all duration-150 hover:bg-red-600"
+              >
+                Log Out
+              </button>
+            )}
 
             {/* Mobile hamburger */}
             <button
@@ -197,13 +221,21 @@ export default function Navbar() {
                 </Link>
               ))}
             </div>
-            <div className="mt-4 pt-4 border-t border-gray-200">
+            <div className="mt-4 pt-4 space-y-2 border-t border-gray-200">
               <Link
                 href="/booking"
                 className="block w-full text-center px-6 py-3 rounded-md bg-brand-navy text-brand-cream font-body text-sm font-medium"
               >
                 Book an Appointment
               </Link>
+              { status === "authenticated" && (
+                <button
+                onClick={() => handleSignOut()}
+                className="block w-full text-center px-6 py-3 rounded-md bg-red-500 text-brand-cream font-body text-sm font-medium"
+              >
+                Log Out
+              </button>
+              )}
             </div>
           </div>
         </div>

@@ -186,3 +186,23 @@ export interface LocationSettings {
   opening_hours:         OpeningHour[]
   created_at:            string
 }
+
+export interface sendEmailProps {
+  to: string
+  subject: string
+  emailType: keyof typeof emailType,
+  data: Record<string, unknown>
+}
+
+export interface EmailTemplateProps {
+  type: keyof typeof emailType | string,
+  data: Record<string, unknown>,
+  props: any
+}
+
+export const emailType = {
+  WELCOME: 'WELCOME',
+  VERIFY_EMAIL: 'VERIFY_EMAIL',
+  PASSWORD_RESET: 'PASSWORD_RESET',
+} as const
+
