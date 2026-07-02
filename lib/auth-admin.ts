@@ -45,7 +45,7 @@ export const adminAuthOptions: NextAuthOptions = {
       options: {
         httpOnly: true,
         sameSite: 'lax',
-        path:     '/admin',        // ← Admin cookie scoped to /admin path only
+        path:     '/',
         secure:   process.env.NODE_ENV === 'production',
       },
     },

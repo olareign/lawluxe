@@ -45,7 +45,9 @@ By the end of this phase:
 - All project files and folders exist with correct placeholder content
 - Tailwind is working (cream background confirms it)
 - `types/index.ts`, all `lib/` files, and `store/cart.ts` are fully implemented
-- Admin login page at `/admin/login` renders correctly
+- 
+
+login page at `/admin/login` renders correctly
 - Supabase has all 10 tables created
 - Admin user seeded and login works
 - Cloudinary upload preset configured

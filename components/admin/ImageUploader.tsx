@@ -45,7 +45,6 @@ export default function ImageUploader({
       const uploadPromises = files.map(async (file) => {
         const formData = new FormData()
         formData.append('file', file)
-        formData.append('upload_preset', 'lawluxe_products')
         formData.append('signature', signature)
         formData.append('timestamp', String(timestamp))
         formData.append('api_key', apiKey)

@@ -20,7 +20,7 @@ export default function AdminOrdersPage() {
     try {
       const res = await fetch('/api/orders')
       const data = await res.json()
-      setOrders(data)
+      setOrders(data.data ?? [])
     } catch (err) {
       console.error('Failed to fetch orders:', err)
     } finally {

@@ -54,18 +54,28 @@ export async function POST(req: Request) {
 
     const password_hash = await bcrypt.hash(body.password, 12)
 
-    const [pwUpdate, tokenUpdate] = await Promise.all([
-      supabase.from('customers').update({ password_hash }).eq('id', record.customer_id),
-      supabase.from('password_reset_tokens').update({ used_at: new Date().toISOString() }).eq('id', record.id),
-    ])
+    // Atomic claim: only succeeds if used_at is still NULL (prevents race conditions)
+    const { data: claimed } = await supabase
+      .from('password_reset_tokens')
+      .update({ used_at: new Date().toISOString() })
+      .eq('id', record.id)
+      .is('used_at', null)
+      .select('id')
+      .maybeSingle()
 
-    if (pwUpdate.error) {
-      console.error('[reset-password] update error:', pwUpdate.error.message)
-      return Response.json({ error: AUTH_ERRORS.RESET_FAILED }, { status: 500 })
+    if (!claimed) {
+      // Another request claimed this token between our read and update
+      return Response.json({ error: AUTH_ERRORS.RESET_TOKEN_USED, code: 'USED' }, { status: 400 })
     }
 
-    if (tokenUpdate.error) {
-      console.error('[reset-password] token update error:', tokenUpdate.error.message)
+    const { error: pwUpdateError } = await supabase
+      .from('customers')
+      .update({ password_hash })
+      .eq('id', record.customer_id)
+
+    if (pwUpdateError) {
+      console.error('[reset-password] update error:', pwUpdateError.message)
+      return Response.json({ error: AUTH_ERRORS.RESET_FAILED }, { status: 500 })
     }
 
     return Response.json({ ok: true })

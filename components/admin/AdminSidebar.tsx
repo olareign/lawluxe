@@ -87,8 +87,8 @@ export default function AdminSidebar() {
               className={cn(
                 'flex items-center gap-3 font-body text-sm font-medium transition-colors duration-150 mb-0.5',
                 collapsed
-                  ? 'mx-1.5 px-0 py-2.5 rounded-md justify-center'
-                  : 'mx-3 px-3 py-2.5 rounded-md',
+                  ? 'mx-1.5 px-0 py-3 my-2 rounded-md justify-center'
+                  : 'mx-3 px-3 py-3 my-2 rounded-md',
                 active
                   ? 'text-brand-navy bg-brand-gold'
                   : 'text-brand-cream/60 hover:text-brand-cream hover:bg-white/5',

@@ -58,7 +58,7 @@ export default async function PricingPage() {
                             )}
                           </div>
                           {item.description && (
-                            <p className="font-body text-sm text-gray-500">{item.description}</p>
+                            <p className="font-body text-sm text-gray-500 whitespace-pre-line">{item.description}</p>
                           )}
                         </div>
                         <div className="flex items-center justify-between sm:justify-end gap-6">
@@ -66,7 +66,7 @@ export default async function PricingPage() {
                             {formatPrice(item.price)}
                           </span>
                           <Link
-                            href="/booking"
+                            href={`/booking?service=${cat.toLowerCase().replace(/\s+/g, '_')}`}
                             className="p-2 rounded-full border border-gray-200 text-brand-navy hover:border-brand-gold hover:text-brand-gold transition-all duration-150"
                             aria-label={`Book ${item.name}`}
                           >

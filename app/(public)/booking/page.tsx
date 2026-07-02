@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { customerAuthOptions } from '@/lib/auth-customer'
 import { redirect } from 'next/navigation'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
+import { getServicePrices } from '@/lib/supabase'
 import BookingForm from '@/components/booking/BookingForm'
 import type { Metadata } from 'next'
 import type { Slot } from '@/types'
@@ -12,23 +13,32 @@ export const metadata: Metadata = {
   description: 'Book a manicure, pedicure, wig revamp, or wigging appointment at Lawluxe Nails.',
 }
 
-export default async function BookingPage() {
+export default async function BookingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ service?: string }>
+}) {
   const session = await getServerSession(customerAuthOptions)
 
   if (!session) {
     redirect('/login?next=/booking')
   }
 
+  const { service: initialService } = await searchParams
+
   const supabase = createServerSupabaseClient()
   const today    = new Date().toISOString().split('T')[0]
 
-  const { data: slots } = await supabase
-    .from('slots')
-    .select('*')
-    .eq('is_available', true)
-    .gte('date', today)
-    .order('date',       { ascending: true })
-    .order('start_time', { ascending: true })
+  const [{ data: slots }, servicePrices] = await Promise.all([
+    supabase
+      .from('slots')
+      .select('*')
+      .eq('is_available', true)
+      .gte('date', today)
+      .order('date',       { ascending: true })
+      .order('start_time', { ascending: true }),
+    getServicePrices(),
+  ])
 
   return (
     <div className="min-h-screen bg-brand-cream">
@@ -49,6 +59,8 @@ export default async function BookingPage() {
         slots={(slots ?? []) as Slot[]}
         customerName={session.user?.name ?? ''}
         customerEmail={session.user?.email ?? ''}
+        initialService={initialService}
+        servicePrices={servicePrices}
       />
     </div>
   )

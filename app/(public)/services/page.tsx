@@ -60,7 +60,7 @@ export default async function ServicesPage() {
                 <h2 className="font-display text-2xl font-medium text-brand-navy mb-2">
                   {service.name}
                 </h2>
-                <p className="font-body text-sm text-gray-500 leading-relaxed mb-4 flex-1">
+                <p className="font-body text-sm text-gray-500 leading-relaxed mb-4 flex-1 whitespace-pre-line">
                   {service.description}
                 </p>
 
@@ -79,7 +79,7 @@ export default async function ServicesPage() {
                     )}
                   </div>
                   <Link
-                    href="/booking"
+                    href={`/booking?service=${service.name.toLowerCase().replace(/\s+/g, '_')}`}
                     className="inline-flex items-center gap-1 font-body text-sm font-medium text-brand-navy hover:text-brand-gold transition-colors duration-150"
                   >
                     Book Now <ChevronRight className="w-4 h-4" />

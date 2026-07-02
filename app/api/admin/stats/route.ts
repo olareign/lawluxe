@@ -1,7 +1,7 @@
 // app/api/admin/stats/route.ts
 import { createServerSupabaseClient } from '@/lib/supabase-server'
-import { getServerSession } from 'next-auth'
-import { adminAuthOptions } from '@/lib/auth-admin'
+import { getServerSession }           from 'next-auth'
+import { adminAuthOptions }           from '@/lib/auth-admin'
 
 export async function GET() {
   try {
@@ -12,47 +12,48 @@ export async function GET() {
 
     const supabase = createServerSupabaseClient()
 
-    // 1. Total Orders & Total Revenue
-    const { data: ordersData, error: ordersError } = await supabase
-      .from('orders')
-      .select('total_price, status')
-    if (ordersError) throw ordersError
+    // Run all counts in parallel — use targeted queries only
+    const [
+      ordersResult,
+      pendingOrdersResult,
+      totalBookingsResult,
+      pendingBookingsResult,
+      totalProductsResult,
+    ] = await Promise.all([
+      // Fetch only total_price + status for revenue calc (lightweight)
+      supabase.from('orders').select('total_price, status'),
+      // Pending orders count via DB
+      supabase.from('orders').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+      // Total bookings count via DB
+      supabase.from('bookings').select('id', { count: 'exact', head: true }),
+      // Pending bookings count via DB
+      supabase.from('bookings').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+      // Total products count via DB
+      supabase.from('products').select('id', { count: 'exact', head: true }),
+    ])
 
-    const totalOrders = ordersData.length
-    const totalRevenue = (ordersData || [])
-      .filter(o => o.status !== 'cancelled')
+    if (ordersResult.error)        throw ordersResult.error
+    if (pendingOrdersResult.error)  throw pendingOrdersResult.error
+    if (totalBookingsResult.error)  throw totalBookingsResult.error
+    if (pendingBookingsResult.error) throw pendingBookingsResult.error
+    if (totalProductsResult.error)  throw totalProductsResult.error
+
+    const orders       = ordersResult.data ?? []
+    const totalOrders  = orders.length
+    const totalRevenue = orders
+      .filter((o) => o.status !== 'cancelled')
       .reduce((sum, o) => sum + Number(o.total_price), 0)
-
-    // 2. Total Bookings
-    const { count: totalBookings, error: bookingsError } = await supabase
-      .from('bookings')
-      .select('id', { count: 'exact', head: true })
-    if (bookingsError) throw bookingsError
-
-    // 3. Pending Tasks (Orders + Bookings)
-    const pendingOrders = (ordersData || []).filter(o => o.status === 'pending').length
-    
-    const { count: pendingBookings, error: pendingBookingsError } = await supabase
-      .from('bookings')
-      .select('id', { count: 'exact', head: true })
-      .eq('status', 'pending')
-    if (pendingBookingsError) throw pendingBookingsError
-
-    // 4. Products Count
-    const { count: totalProducts, error: productsError } = await supabase
-      .from('products')
-      .select('id', { count: 'exact', head: true })
-    if (productsError) throw productsError
 
     return Response.json({
       totalOrders,
       totalRevenue,
-      totalBookings: totalBookings ?? 0,
-      pendingRequests: pendingOrders + (pendingBookings ?? 0),
-      totalProducts: totalProducts ?? 0
+      totalBookings:   totalBookingsResult.count   ?? 0,
+      pendingRequests: (pendingOrdersResult.count ?? 0) + (pendingBookingsResult.count ?? 0),
+      totalProducts:   totalProductsResult.count   ?? 0,
     })
+
   } catch (err) {
-    console.error('GET /api/admin/stats:', err)
+    console.error('[admin/stats GET] error:', err)
     return Response.json({ error: 'Failed to fetch stats' }, { status: 500 })
   }
 }

@@ -45,11 +45,16 @@ export async function POST(req: Request) {
     const token     = crypto.randomBytes(32).toString('hex')
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString()
 
-    await supabase.from('password_reset_tokens').insert({
+    const { error: insertError } = await supabase.from('password_reset_tokens').insert({
       customer_id: customer.id,
       token,
       expires_at:  expiresAt,
     })
+
+    if (insertError) {
+      console.error('[forgot-password] token insert error:', insertError.message)
+      return Response.json({ error: AUTH_ERRORS.SERVER_ERROR }, { status: 500 })
+    }
 
     await sendPasswordResetEmail(customer.email, customer.name, token).catch((err: Error) => {
       console.error('[forgot-password] email error:', err?.message)

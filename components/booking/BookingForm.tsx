@@ -1,12 +1,12 @@
 // components/booking/BookingForm.tsx
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { MessageCircle } from 'lucide-react'
 import SlotPicker from './SlotPicker'
-import { cn } from '@/lib/utils'
-import type { Slot } from '@/types'
+import { cn, formatPrice } from '@/lib/utils'
+import type { Slot, ServicePrice } from '@/types'
 
 const SERVICES = [
   { value: 'manicure',   label: 'Manicure'    },
@@ -16,9 +16,11 @@ const SERVICES = [
 ]
 
 interface Props {
-  slots:         Slot[]
-  customerName:  string
-  customerEmail: string
+  slots:          Slot[]
+  customerName:   string
+  customerEmail:  string
+  initialService?: string
+  servicePrices?:  ServicePrice[]
 }
 
 function formatTime(time: string) {
@@ -33,19 +35,50 @@ function formatDateLong(dateStr: string) {
   })
 }
 
-export default function BookingForm({ slots, customerName }: Props) {
-  const router = useRouter()
+/** Normalise a DB category string to a service enum value, e.g. "Wig Revamp" → "wig_revamp" */
+function toServiceSlug(name: string) {
+  return name.toLowerCase().replace(/\s+/g, '_')
+}
 
-  const [service, setService] = useState('')
-  const [slotId,  setSlotId]  = useState<string | null>(null)
-  const [name,    setName]    = useState(customerName)
-  const [phone,   setPhone]   = useState('')
-  const [notes,   setNotes]   = useState('')
-  const [loading, setLoading] = useState(false)
-  const [error,   setError]   = useState('')
-  const [success, setSuccess] = useState('')
+export default function BookingForm({ slots, customerName, initialService, servicePrices = [] }: Props) {
+  const router    = useRouter()
+  const errorRef  = useRef<HTMLParagraphElement>(null)
+
+  const [service,          setService]         = useState(initialService ?? '')
+  const [selectedSubItems, setSelectedSubItems] = useState<Set<string>>(new Set())
+  const [slotId,           setSlotId]           = useState<string | null>(null)
+  const [name,             setName]             = useState(customerName)
+  const [phone,            setPhone]            = useState('')
+  const [notes,            setNotes]            = useState('')
+  const [loading,          setLoading]          = useState(false)
+  const [error,            setError]            = useState('')
+  const [success,          setSuccess]          = useState('')
+
+  useEffect(() => {
+    if (error) {
+      errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }, [error])
 
   const selectedSlot = slots.find((s) => s.id === slotId)
+
+  // Sub-items for the currently selected service
+  const subItems = servicePrices.filter(
+    (p) => toServiceSlug(p.category) === service,
+  )
+
+  function toggleSubItem(id: string) {
+    setSelectedSubItems((prev) => {
+      const next = new Set(prev)
+      next.has(id) ? next.delete(id) : next.add(id)
+      return next
+    })
+  }
+
+  function handleServiceChange(value: string) {
+    setService(value)
+    setSelectedSubItems(new Set()) // clear sub-item selections when service changes
+  }
 
   async function handleSubmit(e?: React.FormEvent) {
     e?.preventDefault()
@@ -58,6 +91,18 @@ export default function BookingForm({ slots, customerName }: Props) {
 
     setLoading(true)
     try {
+      // Build notes: selected sub-items first, then any user notes
+      const selectedNames = subItems
+        .filter((p) => selectedSubItems.has(p.id))
+        .map((p) => p.name)
+
+      const noteParts: string[] = []
+      if (selectedNames.length > 0) {
+        noteParts.push(`Selected treatments: ${selectedNames.join(', ')}`)
+      }
+      if (notes.trim()) noteParts.push(notes.trim())
+      const finalNotes = noteParts.join('\n') || null
+
       const res  = await fetch('/api/bookings', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -66,7 +111,7 @@ export default function BookingForm({ slots, customerName }: Props) {
           slot_id:        slotId,
           customer_name:  name.trim(),
           customer_phone: phone.trim(),
-          notes:          notes.trim() || null,
+          notes:          finalNotes,
         }),
       })
       const data = await res.json()
@@ -144,7 +189,7 @@ export default function BookingForm({ slots, customerName }: Props) {
                 <button
                   key={svc.value}
                   type="button"
-                  onClick={() => setService(svc.value)}
+                  onClick={() => handleServiceChange(svc.value)}
                   className={cn(
                     'p-4 rounded-xl border-2 text-left transition-all duration-150',
                     service === svc.value
@@ -156,6 +201,90 @@ export default function BookingForm({ slots, customerName }: Props) {
                 </button>
               ))}
             </div>
+
+            {/* Sub-items for the selected service — multi-selectable */}
+            {service && subItems.length > 0 && (
+              <div className="mt-4 bg-white rounded-xl border border-gray-200 overflow-hidden">
+                <div className="px-4 py-2.5 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
+                  <p className="font-body text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    {SERVICES.find((s) => s.value === service)?.label} — Select Treatments
+                  </p>
+                  {selectedSubItems.size > 0 && (
+                    <span className="font-body text-xs text-brand-gold font-medium">
+                      {selectedSubItems.size} selected
+                    </span>
+                  )}
+                </div>
+                <div className="divide-y divide-gray-100">
+                  {subItems.map((item) => {
+                    const isSelected = selectedSubItems.has(item.id)
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => toggleSubItem(item.id)}
+                        className={cn(
+                          'w-full px-4 py-3 flex items-center gap-3 text-left transition-colors duration-150',
+                          isSelected ? 'bg-brand-gold/5' : 'hover:bg-gray-50',
+                        )}
+                      >
+                        {/* Checkbox indicator */}
+                        <div className={cn(
+                          'flex-shrink-0 w-5 h-5 rounded border-2 flex items-center justify-center transition-colors duration-150',
+                          isSelected
+                            ? 'bg-brand-gold border-brand-gold'
+                            : 'border-gray-300',
+                        )}>
+                          {isSelected && (
+                            <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 12 12" stroke="currentColor" strokeWidth={2.5}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M2 6l3 3 5-5" />
+                            </svg>
+                          )}
+                        </div>
+
+                        <div className="flex-1 min-w-0">
+                          <p className={cn(
+                            'font-body text-sm font-medium truncate',
+                            isSelected ? 'text-brand-navy' : 'text-gray-700',
+                          )}>
+                            {item.name}
+                          </p>
+                          {item.description && (
+                            <p className="font-body text-xs text-gray-400 mt-0.5 line-clamp-1">{item.description}</p>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-3 flex-shrink-0">
+                          {item.duration && (
+                            <span className="font-body text-xs text-gray-400">{item.duration}</span>
+                          )}
+                          <span className={cn(
+                            'font-display text-sm font-semibold',
+                            isSelected ? 'text-brand-gold' : 'text-gray-600',
+                          )}>
+                            {formatPrice(item.price)}
+                          </span>
+                        </div>
+                      </button>
+                    )
+                  })}
+                </div>
+
+                {/* Selected total */}
+                {selectedSubItems.size > 0 && (
+                  <div className="px-4 py-3 border-t border-gray-100 bg-gray-50 flex items-center justify-between">
+                    <span className="font-body text-xs text-gray-500">Estimated total</span>
+                    <span className="font-display text-base font-semibold text-brand-gold">
+                      {formatPrice(
+                        subItems
+                          .filter((p) => selectedSubItems.has(p.id))
+                          .reduce((sum, p) => sum + p.price, 0),
+                      )}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Step 2 — Slot */}
@@ -204,7 +333,7 @@ export default function BookingForm({ slots, customerName }: Props) {
           </div>
 
           {error && (
-            <p className="font-body text-sm text-status-error" role="alert">{error}</p>
+            <p ref={errorRef} className="font-body text-sm text-status-error bg-red-50 border border-red-100 rounded-lg px-4 py-3" role="alert">{error}</p>
           )}
         </div>
 
@@ -236,6 +365,27 @@ export default function BookingForm({ slots, customerName }: Props) {
                   <span className="font-body text-sm font-medium text-brand-navy text-right">{value}</span>
                 </div>
               ))}
+
+              {/* Selected sub-items */}
+              {selectedSubItems.size > 0 && (
+                <div className="pt-3 border-t border-gray-100">
+                  <span className="font-body text-xs text-gray-400 uppercase tracking-wide block mb-2">Treatments</span>
+                  <div className="space-y-1">
+                    {subItems.filter((p) => selectedSubItems.has(p.id)).map((p) => (
+                      <div key={p.id} className="flex items-center justify-between gap-2">
+                        <span className="font-body text-xs text-brand-navy">{p.name}</span>
+                        <span className="font-body text-xs font-medium text-brand-gold">{formatPrice(p.price)}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-gray-100">
+                    <span className="font-body text-xs text-gray-500">Est. total</span>
+                    <span className="font-display text-sm font-semibold text-brand-gold">
+                      {formatPrice(subItems.filter((p) => selectedSubItems.has(p.id)).reduce((s, p) => s + p.price, 0))}
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
 
             <button

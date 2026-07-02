@@ -3,6 +3,10 @@ import { getServerSession } from 'next-auth'
 import { adminAuthOptions } from '@/lib/auth-admin'
 
 export async function GET() {
+  if (process.env.NODE_ENV === 'production') {
+    return Response.json({ error: 'Not found' }, { status: 404 })
+  }
+
   const session = await getServerSession(adminAuthOptions)
   if (!session || session.user.role !== 'admin') {
     return Response.json({ error: 'Unauthorised' }, { status: 401 })

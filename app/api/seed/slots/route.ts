@@ -1,7 +1,18 @@
-// app/api/seed/slots/route.ts
+// app/api/seed/slots/route.ts — development only
 import { createServerSupabaseClient } from '@/lib/supabase-server'
+import { getServerSession }           from 'next-auth'
+import { adminAuthOptions }           from '@/lib/auth-admin'
 
 export async function GET() {
+  if (process.env.NODE_ENV === 'production') {
+    return Response.json({ error: 'Not found' }, { status: 404 })
+  }
+
+  const session = await getServerSession(adminAuthOptions)
+  if (!session || session.user.role !== 'admin') {
+    return Response.json({ error: 'Unauthorised' }, { status: 401 })
+  }
+
   const supabase = createServerSupabaseClient()
 
   try {

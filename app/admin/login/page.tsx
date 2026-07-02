@@ -36,7 +36,6 @@ function AdminLoginForm() {
         email: email.toLowerCase(),
         password,
         redirect: false,
-        basePath: '/api/auth/admin',
       })
 
       if (res?.error) {
@@ -125,7 +124,13 @@ function AdminLoginForm() {
           </button>
         </form>
 
-        <div className="mt-10 text-center">
+        <div className="mt-8 text-center space-y-4">
+          <Link
+            href="/admin/forgot-password"
+            className="font-body text-xs text-brand-navy/50 hover:text-brand-gold transition-colors"
+          >
+            Forgot password?
+          </Link>
           <p className="font-body text-[10px] text-gray-400 uppercase tracking-[0.2em]">
             © 2026 Lawluxe Nails • Secure Access
           </p>

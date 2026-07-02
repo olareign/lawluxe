@@ -70,16 +70,14 @@ export async function POST(request: Request) {
       // Registration succeeded but token failed — customer can use resend-verification
     } else {
       // Send email — don't let email failure block registration
-      console.log("TOKEN SENT:", token)
-      await sendEmail({
-        to: cleanEmail,
-        subject: 'Verify your email',
+      sendEmail({
+        to:        cleanEmail,
+        subject:   'Verify your email',
         emailType: emailType.VERIFY_EMAIL,
-        data: {
-          firstName: cleanName,
-          token,
-        },
-      })  
+        data:      { firstName: cleanName, token },
+      }).catch((err: Error) => {
+        console.error('[register] email send error:', err?.message)
+      })
     }
 
     return Response.json({

@@ -19,7 +19,7 @@ export function VerifyEmailTemplate({
         </p>
 
         <a
-          href={`${process.env.NEXT_PUBLIC_APP_URL}/verify-email?token=${token}`}
+          href={`${process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'}/api/verify-email?token=${token}`}
           style={styles.button}
         >
           Verify Email

@@ -18,7 +18,7 @@ export async function generateEmailTemplate({
       return render(<VerifyEmailTemplate firstName={props.firstName as string} token={props.token as string} />)
 
     case emailType.PASSWORD_RESET:
-      return render(<PasswordResetTemplate firstName={props.firstName as string} token={props.token as string} />)
+      return render(<PasswordResetTemplate firstName={props.firstName as string} token={props.token as string} resetPath={props.resetPath as string | undefined} />)
 
     default:
       throw new Error(`Unknown email type: ${type}`)

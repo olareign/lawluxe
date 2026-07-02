@@ -3,9 +3,11 @@ import { styles } from "./styles"
 export function PasswordResetTemplate({
   firstName,
   token,
+  resetPath = '/reset-password',
 }: {
   firstName: string
   token: string
+  resetPath?: string
 }) {
   return (
     <div style={styles.container}>
@@ -19,7 +21,7 @@ export function PasswordResetTemplate({
         </p>
 
         <a
-          href={`${process.env.NEXT_PUBLIC_APP_URL}/reset-password?token=${token}`}
+          href={`${process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'}${resetPath}?token=${token}`}
           style={styles.button}
         >
           Reset Password

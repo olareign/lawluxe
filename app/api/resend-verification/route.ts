@@ -32,7 +32,6 @@ export async function POST(req: Request) {
       .from('email_verification_tokens')
       .select('created_at')
       .eq('customer_id', customer.id)
-      .is('used_at', null)
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle()

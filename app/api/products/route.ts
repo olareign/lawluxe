@@ -3,10 +3,15 @@ import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { getServerSession } from 'next-auth'
 import { adminAuthOptions } from '@/lib/auth-admin'
 
+// Explicit column list — never expose cost_price to the public
+const PUBLIC_PRODUCT_FIELDS = 'id,name,slug,description,category,base_price,images,is_available,is_featured,created_at'
+
 export async function GET() {
   const supabase = createServerSupabaseClient()
   const { data, error } = await supabase
-    .from('products').select('*').order('created_at', { ascending: false })
+    .from('products')
+    .select(PUBLIC_PRODUCT_FIELDS)
+    .order('created_at', { ascending: false })
   if (error) return Response.json({ error: error.message }, { status: 500 })
   return Response.json(data)
 }

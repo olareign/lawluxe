@@ -20,7 +20,7 @@ export default function AdminBookingsPage() {
     try {
       const res = await fetch('/api/bookings')
       const data = await res.json()
-      setBookings(data)
+      setBookings(data.data ?? [])
     } catch (err) {
       console.error('Failed to fetch bookings:', err)
     } finally {

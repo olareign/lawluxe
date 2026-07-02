@@ -11,6 +11,8 @@ function LoginForm() {
   const searchParams = useSearchParams()
   const next         = searchParams.get('next') ?? '/'
   const registered   = searchParams.get('registered') === '1'
+  const verified     = searchParams.get('verified') === '1'
+  const reset        = searchParams.get('reset') === '1'
 
   const [email,    setEmail]    = useState('')
   const [password, setPassword] = useState('')
@@ -30,7 +32,9 @@ function LoginForm() {
     })
     setLoading(false)
 
-    if (result?.error) {
+    if (result?.error === 'EMAIL_NOT_VERIFIED') {
+      setError('Please verify your email before signing in. Check your inbox or resend the verification email.')
+    } else if (result?.error) {
       setError('Invalid email or password. Please try again.')
     } else {
       router.push(next)
@@ -55,6 +59,16 @@ function LoginForm() {
           <p className="font-body text-sm text-green-700">Account created! Please sign in below.</p>
         </div>
       )}
+      {verified && (
+        <div className="mb-5 px-4 py-3 bg-green-50 border border-green-200 rounded-lg">
+          <p className="font-body text-sm text-green-700">Email verified! You can now sign in.</p>
+        </div>
+      )}
+      {reset && (
+        <div className="mb-5 px-4 py-3 bg-green-50 border border-green-200 rounded-lg">
+          <p className="font-body text-sm text-green-700">Password reset successfully. Please sign in with your new password.</p>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
@@ -66,15 +80,27 @@ function LoginForm() {
         </div>
 
         <div>
-          <label htmlFor="password" className="block font-body text-sm font-medium text-brand-navy mb-1.5">
-            Password
-          </label>
+          <div className="flex items-center justify-between mb-1.5">
+            <label htmlFor="password" className="block font-body text-sm font-medium text-brand-navy">
+              Password
+            </label>
+            <Link href="/forgot-password" className="font-body text-xs text-brand-gold hover:text-brand-gold-dark transition-colors duration-150">
+              Forgot password?
+            </Link>
+          </div>
           <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
             required aria-required="true" placeholder="••••••••" className={inputClass} />
         </div>
 
         {error && (
-          <p className="font-body text-xs text-status-error" role="alert">{error}</p>
+          <div role="alert">
+            <p className="font-body text-xs text-status-error">{error}</p>
+            {error.includes('verify your email') && (
+              <Link href="/resend-verification" className="font-body text-xs text-brand-navy underline mt-1 inline-block hover:text-brand-gold transition-colors">
+                Resend verification email →
+              </Link>
+            )}
+          </div>
         )}
 
         <button
