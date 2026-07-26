@@ -3,6 +3,10 @@ import { getLocationSettings } from '@/lib/supabase'
 import { MapPin, Phone, Clock, MessageCircle } from 'lucide-react'
 import type { Metadata } from 'next'
 
+// Content is admin-managed: regenerate at most every 5 minutes (ISR)
+// rather than freezing at build time or hitting the DB on every request.
+export const revalidate = 300
+
 export const metadata: Metadata = {
   title: 'Location & Hours — Lawluxe Nails',
   description: 'Find Lawluxe Nails. Our address, opening hours, and contact details.',

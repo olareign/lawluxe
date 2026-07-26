@@ -11,6 +11,10 @@ import type { Metadata }   from 'next'
 
 interface Props { params: Promise<{ slug: string }> }
 
+// Content is admin-managed: regenerate at most every 5 minutes (ISR)
+// rather than freezing at build time or hitting the DB on every request.
+export const revalidate = 300
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const product  = await getProductBySlug(slug)

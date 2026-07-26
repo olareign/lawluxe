@@ -7,6 +7,10 @@ import SpecialistCard from '@/components/shared/SpecialistCard'
 import { Sparkles, Heart, ShieldCheck } from 'lucide-react'
 import type { Metadata } from 'next'
 
+// Content is admin-managed: regenerate at most every 5 minutes (ISR)
+// rather than freezing at build time or hitting the DB on every request.
+export const revalidate = 300
+
 export const metadata: Metadata = {
   title:       'About Us — Lawluxe Nails',
   description: 'Learn about Lawluxe Nails, our mission, our expert team, and why we are Nigeria\'s premier luxury nail studio.',

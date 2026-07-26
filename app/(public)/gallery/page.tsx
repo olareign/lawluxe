@@ -4,6 +4,10 @@ import GalleryGrid from '@/components/gallery/GalleryGrid'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 
+// Content is admin-managed: regenerate at most every 5 minutes (ISR)
+// rather than freezing at build time or hitting the DB on every request.
+export const revalidate = 300
+
 export const metadata: Metadata = {
   title:       'Gallery — Lawluxe Nails',
   description: 'A visual showcase of our premium nail art, manicures, and custom press-on designs.',

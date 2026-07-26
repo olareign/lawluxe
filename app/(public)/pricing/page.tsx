@@ -5,6 +5,10 @@ import { formatPrice } from '@/lib/utils'
 import { Clock, ChevronRight } from 'lucide-react'
 import type { Metadata } from 'next'
 
+// Content is admin-managed: regenerate at most every 5 minutes (ISR)
+// rather than freezing at build time or hitting the DB on every request.
+export const revalidate = 300
+
 export const metadata: Metadata = {
   title: 'Pricing — Lawluxe Nails',
   description: 'View our transparent pricing for all nail and beauty services. Manicure, pedicure, wig revamp, and more.',

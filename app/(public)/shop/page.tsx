@@ -5,6 +5,10 @@ import CategoryFilter from '@/components/shop/CategoryFilter'
 import ProductCard    from '@/components/shop/ProductCard'
 import type { Metadata } from 'next'
 
+// Content is admin-managed: regenerate at most every 5 minutes (ISR)
+// rather than freezing at build time or hitting the DB on every request.
+export const revalidate = 300
+
 export const metadata: Metadata = {
   title:       'Shop — Lawluxe Nails',
   description: 'Browse our collection of custom press-on nails, nail kits, and nail designs.',

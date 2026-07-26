@@ -4,6 +4,10 @@ import FaqAccordion from '@/components/faq/FaqAccordion'
 import { MessageCircle } from 'lucide-react'
 import type { Metadata } from 'next'
 
+// Content is admin-managed: regenerate at most every 5 minutes (ISR)
+// rather than freezing at build time or hitting the DB on every request.
+export const revalidate = 300
+
 export const metadata: Metadata = {
   title: 'FAQ — Lawluxe Nails',
   description: 'Frequently asked questions about Lawluxe Nails services, booking, products, and pricing.',

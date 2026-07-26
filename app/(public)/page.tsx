@@ -18,6 +18,10 @@ import SpecialistsSection  from '@/components/home/SpecialistsSection'
 import TestimonialsSection from '@/components/home/TestimonialsSection'
 import type { Metadata } from 'next'
 
+// Content is admin-managed: regenerate at most every 5 minutes (ISR)
+// rather than freezing at build time or hitting the DB on every request.
+export const revalidate = 300
+
 export const metadata: Metadata = {
   title:       'Lawluxe Nails — Luxury Custom Nails',
   description: 'Premium nail care and custom nail designs in Nigeria. Book an appointment or shop press-on nails.',

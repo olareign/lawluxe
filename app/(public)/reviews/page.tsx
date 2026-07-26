@@ -3,6 +3,10 @@ import { getTestimonials } from '@/lib/supabase'
 import TestimonialCard from '@/components/shared/TestimonialCard'
 import type { Metadata } from 'next'
 
+// Content is admin-managed: regenerate at most every 5 minutes (ISR)
+// rather than freezing at build time or hitting the DB on every request.
+export const revalidate = 300
+
 export const metadata: Metadata = {
   title: 'Reviews — Lawluxe Nails',
   description: 'See what our clients say about Lawluxe Nails. Real reviews from real customers across Nigeria.',
