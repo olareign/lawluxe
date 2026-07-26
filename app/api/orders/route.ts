@@ -11,7 +11,7 @@ const orderSchema = z.object({
   customer_name:  z.string().min(1, 'Customer name is required'),
   customer_phone: z.string().min(7, 'A valid phone number is required'),
   items:          z.array(z.unknown()).min(1, 'At least one item is required'),
-  total_price:    z.number().int().positive('Total price must be a positive integer (kobo)'),
+  total_price:    z.number().int().positive('Total price must be a positive integer (naira)'),
 })
 
 export async function GET(req: Request) {
@@ -83,8 +83,8 @@ export async function POST(req: Request) {
     sendEmail({
       to:        session.user.email!,
       subject:   'Order Received – Lawluxe Nails',
-      emailType: emailType.WELCOME, // TODO: replace with ORDER_CONFIRMATION when type is added
-      data:      { firstName: customer_name, orderNumber },
+      emailType: emailType.ORDER_CONFIRMATION,
+      data:      { firstName: customer_name, orderId: orderNumber },
     }).catch((err: Error) => {
       console.error('[orders POST] confirmation email error:', err?.message)
     })

@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     // Check slot availability BEFORE booking to prevent double-bookings
     const { data: slot } = await supabase
       .from('slots')
-      .select('id, is_available')
+      .select('id, is_available, date, start_time')
       .eq('id', slot_id)
       .single()
 
@@ -77,8 +77,12 @@ export async function POST(request: Request) {
     sendEmail({
       to:        session.user.email!,
       subject:   'Booking Confirmed – Lawluxe Nails',
-      emailType: emailType.WELCOME, // TODO: replace with BOOKING_CONFIRMATION when type is added
-      data:      { firstName: customer_name, bookingReference },
+      emailType: emailType.BOOKING_CONFIRMATION,
+      data:      {
+        firstName: customer_name,
+        service:   service_type.replace(/_/g, ' '),
+        date:      `${slot.date} at ${slot.start_time}`,
+      },
     }).catch((err: Error) => {
       console.error('[bookings POST] confirmation email error:', err?.message)
     })

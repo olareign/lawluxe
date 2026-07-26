@@ -1,5 +1,12 @@
 // app/(public)/page.tsx
-import { getFeaturedProducts, getGalleryImages, getSpecialists, getTestimonials } from '@/lib/supabase'
+import {
+  getFeaturedProducts,
+  getGalleryImages,
+  getSpecialists,
+  getTestimonials,
+  getServices,
+  getServicePrices,
+} from '@/lib/supabase'
 import HeroSection         from '@/components/home/HeroSection'
 import FeaturesStrip       from '@/components/home/FeaturesStrip'
 import AboutSection        from '@/components/home/AboutSection'
@@ -17,12 +24,14 @@ export const metadata: Metadata = {
 }
 
 export default async function HomePage() {
-  const [featuredProducts, galleryImages, specialists, testimonials] =
+  const [featuredProducts, galleryImages, specialists, testimonials, services, servicePrices] =
     await Promise.allSettled([
       getFeaturedProducts(),
       getGalleryImages(4),
       getSpecialists(),
       getTestimonials(),
+      getServices(),
+      getServicePrices(),
     ])
 
   return (
@@ -36,8 +45,12 @@ export default async function HomePage() {
       />
       <FeaturesStrip />
       <AboutSection />
-      <ServicesSection />
-      <PricingTable />
+      <ServicesSection
+        services={services.status === 'fulfilled' ? services.value : []}
+      />
+      <PricingTable
+        prices={servicePrices.status === 'fulfilled' ? servicePrices.value : []}
+      />
       <FeaturedProducts
         products={featuredProducts.status === 'fulfilled' ? featuredProducts.value : []}
       />
