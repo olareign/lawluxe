@@ -28,7 +28,3 @@ export function generateSlug(str: string): string {
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
 }
-
-export function generateReference(prefix: string, count: number): string {
-  return `${prefix}-${String(count + 1).padStart(5, '0')}`
-}
