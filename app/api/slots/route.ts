@@ -28,7 +28,12 @@ export async function POST(request: Request) {
   const parsed = await parseBody(request, slotInsertSchema)
   if (parsed.response) return parsed.response
   const supabase = createServerSupabaseClient()
-  const { data, error } = await supabase.from('slots').insert(parsed.data).select().single()
+
+  // Body may be a single slot or a bulk array — .single() only applies to the former
+  const isBulk = Array.isArray(parsed.data)
+  const query  = supabase.from('slots').insert(parsed.data).select()
+  const { data, error } = isBulk ? await query : await query.single()
+
   if (error) return Response.json({ error: error.message }, { status: 500 })
   return Response.json(data, { status: 201 })
 }
