@@ -2,6 +2,7 @@
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import { getServerSession } from 'next-auth'
 import { adminAuthOptions } from '@/lib/auth-admin'
+import { parseBody, servicePriceSchema } from '@/lib/validation'
 
 interface Props { params: Promise<{ id: string }> }
 
@@ -13,9 +14,10 @@ async function requireAdmin() {
 export async function PATCH(req: Request, { params }: Props) {
   if (!(await requireAdmin())) return Response.json({ error: 'Unauthorised' }, { status: 401 })
   const { id } = await params
-  const body   = await req.json()
+  const parsed = await parseBody(req, servicePriceSchema.partial())
+  if (parsed.response) return parsed.response
   const supabase = createServerSupabaseClient()
-  const { data, error } = await supabase.from('service_prices').update(body).eq('id', id).select().single()
+  const { data, error } = await supabase.from('service_prices').update(parsed.data).eq('id', id).select().single()
   if (error) return Response.json({ error: error.message }, { status: 500 })
   return Response.json(data)
 }

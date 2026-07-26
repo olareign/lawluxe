@@ -34,6 +34,8 @@ function LoginForm() {
 
     if (result?.error === 'EMAIL_NOT_VERIFIED') {
       setError('Please verify your email before signing in. Check your inbox or resend the verification email.')
+    } else if (result?.error === 'TOO_MANY_ATTEMPTS') {
+      setError('Too many failed sign-in attempts. Please wait 15 minutes and try again.')
     } else if (result?.error) {
       setError('Invalid email or password. Please try again.')
     } else {

@@ -38,7 +38,9 @@ function AdminLoginForm() {
         redirect: false,
       })
 
-      if (res?.error) {
+      if (res?.error === 'TOO_MANY_ATTEMPTS') {
+        setError('Too many failed sign-in attempts. Please wait 15 minutes and try again.')
+      } else if (res?.error) {
         setError('Invalid admin credentials')
       } else {
         router.push(callbackUrl)

@@ -3,6 +3,7 @@ import type { NextAuthOptions } from 'next-auth'
 import CredentialsProvider from 'next-auth/providers/credentials'
 import bcrypt from 'bcryptjs'
 import { createServerSupabaseClient } from './supabase-server'
+import { isLoginRateLimited, recordFailedLogin, clearLoginAttempts } from './rate-limit'
 
 export const customerAuthOptions: NextAuthOptions = {
   providers: [
@@ -15,12 +16,19 @@ export const customerAuthOptions: NextAuthOptions = {
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null
-        
+
+        const email      = credentials.email.toLowerCase().trim()
+        const identifier = `customer:${email}`
+
+        if (await isLoginRateLimited(identifier)) {
+          throw new Error('TOO_MANY_ATTEMPTS')
+        }
+
         const supabase = createServerSupabaseClient()
         const { data: user, error } = await supabase
           .from('customers')
           .select('*')
-          .eq('email', credentials.email.toLowerCase().trim())
+          .eq('email', email)
           .maybeSingle()
 
         if (error) {
@@ -28,15 +36,23 @@ export const customerAuthOptions: NextAuthOptions = {
           return null
         }
 
-        if (!user) return null
+        if (!user) {
+          await recordFailedLogin(identifier)
+          return null
+        }
 
         const ok = await bcrypt.compare(credentials.password, user.password_hash)
-        if (!ok) return null
+        if (!ok) {
+          await recordFailedLogin(identifier)
+          return null
+        }
 
         // Block unverified customers with a specific error
         if (user.email_verified === false) {
           throw new Error('EMAIL_NOT_VERIFIED')
         }
+
+        await clearLoginAttempts(identifier)
 
         return {
           id:    user.id,
@@ -47,7 +63,8 @@ export const customerAuthOptions: NextAuthOptions = {
       },
     }),
   ],
-  session: { strategy: 'jwt' },
+  // Customer sessions expire after 14 days (NextAuth default is 30).
+  session: { strategy: 'jwt', maxAge: 14 * 24 * 60 * 60 },
   secret:  process.env.NEXTAUTH_SECRET_CUSTOMER || process.env.NEXTAUTH_SECRET,
   cookies: {
     sessionToken: {

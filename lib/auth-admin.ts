@@ -3,6 +3,7 @@ import type { NextAuthOptions } from 'next-auth'
 import CredentialsProvider       from 'next-auth/providers/credentials'
 import bcrypt                    from 'bcryptjs'
 import { createServerSupabaseClient } from './supabase-server'
+import { isLoginRateLimited, recordFailedLogin, clearLoginAttempts } from './rate-limit'
 
 export const adminAuthOptions: NextAuthOptions = {
   providers: [
@@ -16,17 +17,32 @@ export const adminAuthOptions: NextAuthOptions = {
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null
 
+        const email      = credentials.email.toLowerCase().trim()
+        const identifier = `admin:${email}`
+
+        if (await isLoginRateLimited(identifier)) {
+          throw new Error('TOO_MANY_ATTEMPTS')
+        }
+
         const supabase = createServerSupabaseClient()
         const { data: user } = await supabase
           .from('admin_users')
           .select('*')
-          .eq('email', credentials.email.toLowerCase().trim())
+          .eq('email', email)
           .single()
 
-        if (!user) return null
+        if (!user) {
+          await recordFailedLogin(identifier)
+          return null
+        }
 
         const ok = await bcrypt.compare(credentials.password, user.password_hash)
-        if (!ok) return null
+        if (!ok) {
+          await recordFailedLogin(identifier)
+          return null
+        }
+
+        await clearLoginAttempts(identifier)
 
         return {
           id:    user.id,
@@ -37,7 +53,8 @@ export const adminAuthOptions: NextAuthOptions = {
       },
     }),
   ],
-  session: { strategy: 'jwt' },
+  // Admin sessions expire after 8 hours (NextAuth default is 30 days).
+  session: { strategy: 'jwt', maxAge: 8 * 60 * 60 },
   secret:  process.env.NEXTAUTH_SECRET_ADMIN || process.env.NEXTAUTH_SECRET,
   cookies: {
     sessionToken: {

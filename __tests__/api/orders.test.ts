@@ -12,6 +12,7 @@ vi.mock('@/lib/email',  () => ({ sendEmail: vi.fn().mockResolvedValue({ id: 'ema
 const chain = {
   select:      vi.fn().mockReturnThis(),
   eq:          vi.fn().mockReturnThis(),
+  in:          vi.fn().mockResolvedValue({ data: [], error: null }),
   order:       vi.fn().mockReturnThis(),
   range:       vi.fn().mockReturnThis(),
   insert:      vi.fn().mockReturnThis(),
@@ -24,11 +25,26 @@ vi.mock('@/lib/supabase-server', () => ({
   createServerSupabaseClient: () => mockSupabase,
 }))
 
+const productId = '123e4567-e89b-12d3-a456-426614174000'
+
 const validOrder = {
   customer_name:  'Amara Johnson',
   customer_phone: '+2347042505062',
-  items:          [{ product: { id: 'p1' }, quantity: 1, unitPrice: 5000 }],
+  items:          [{ product: { id: productId }, selectedOptions: {}, quantity: 1, unitPrice: 5000 }],
   total_price:    5000,
+}
+
+const dbProduct = {
+  id:           productId,
+  name:         'Custom Press-On Set',
+  slug:         'custom-press-on-set',
+  description:  null,
+  category:     'press-on',
+  base_price:   5000,
+  images:       [],
+  is_available: true,
+  is_featured:  false,
+  created_at:   '2026-01-01T00:00:00Z',
 }
 
 beforeEach(() => {
@@ -36,6 +52,7 @@ beforeEach(() => {
   mockSupabase.from.mockReturnValue(chain)
   chain.select.mockReturnThis()
   chain.eq.mockReturnThis()
+  chain.in.mockResolvedValue({ data: [], error: null })
   chain.order.mockReturnThis()
   chain.range.mockReturnThis()
   chain.insert.mockReturnThis()
@@ -131,10 +148,14 @@ describe('POST /api/orders', () => {
     expect(res.status).toBe(400)
   })
 
-  it('returns 201 on successful order creation', async () => {
+  it('returns 201 on successful order creation with server-computed total', async () => {
     const { getServerSession } = await import('next-auth')
     vi.mocked(getServerSession).mockResolvedValue(mockCustomerSession)
 
+    // First .in() call fetches products, second fetches customisation options
+    chain.in
+      .mockResolvedValueOnce({ data: [dbProduct], error: null })
+      .mockResolvedValueOnce({ data: [], error: null })
     chain.single.mockResolvedValueOnce({
       data: { id: 'order-1', order_number: 'ORD-123', status: 'pending' },
       error: null,
@@ -146,6 +167,49 @@ describe('POST /api/orders', () => {
       body:    JSON.stringify(validOrder),
     })
     const res = await POST(req)
-    expect([201, 500]).toContain(res.status) // 500 possible if chain mock incomplete
+    expect(res.status).toBe(201)
+
+    // The stored total must come from DB prices, not the client payload
+    const inserted = chain.insert.mock.calls[0][0]
+    expect(inserted.total_price).toBe(dbProduct.base_price)
+  })
+
+  it('ignores an inflated client total and stores the DB-computed price', async () => {
+    const { getServerSession } = await import('next-auth')
+    vi.mocked(getServerSession).mockResolvedValue(mockCustomerSession)
+
+    chain.in
+      .mockResolvedValueOnce({ data: [dbProduct], error: null })
+      .mockResolvedValueOnce({ data: [], error: null })
+    chain.single.mockResolvedValueOnce({
+      data: { id: 'order-2', order_number: 'ORD-124', status: 'pending' },
+      error: null,
+    })
+
+    const req = new Request('http://localhost/api/orders', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ ...validOrder, total_price: 1 }), // client lies
+    })
+    const res = await POST(req)
+    expect(res.status).toBe(201)
+    expect(chain.insert.mock.calls[0][0].total_price).toBe(dbProduct.base_price)
+  })
+
+  it('rejects an order containing an unavailable product', async () => {
+    const { getServerSession } = await import('next-auth')
+    vi.mocked(getServerSession).mockResolvedValue(mockCustomerSession)
+
+    chain.in
+      .mockResolvedValueOnce({ data: [{ ...dbProduct, is_available: false }], error: null })
+      .mockResolvedValueOnce({ data: [], error: null })
+
+    const req = new Request('http://localhost/api/orders', {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify(validOrder),
+    })
+    const res = await POST(req)
+    expect(res.status).toBe(400)
   })
 })

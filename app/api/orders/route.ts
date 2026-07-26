@@ -7,12 +7,73 @@ import { sendEmail }                  from '@/lib/email'
 import { emailType }                  from '@/types'
 import { z }                          from 'zod'
 
+const orderItemSchema = z.object({
+  product: z.object({ id: z.string().uuid('Invalid product ID') }).loose(),
+  selectedOptions: z.record(z.string(), z.string()).default({}),
+  quantity: z.number().int().min(1).max(50),
+})
+
 const orderSchema = z.object({
   customer_name:  z.string().min(1, 'Customer name is required'),
   customer_phone: z.string().min(7, 'A valid phone number is required'),
-  items:          z.array(z.unknown()).min(1, 'At least one item is required'),
+  items:          z.array(orderItemSchema).min(1, 'At least one item is required').max(50),
+  // Client-supplied total is accepted for cross-checking only — the stored
+  // total is always recomputed server-side from product prices.
   total_price:    z.number().int().positive('Total price must be a positive integer (naira)'),
 })
+
+type OrderItem = z.infer<typeof orderItemSchema>
+
+/**
+ * Recompute the order total from DB prices. Never trust client-side totals.
+ * Returns priced items (with server-computed unitPrice) and the total, or an error string.
+ */
+async function priceOrderItems(
+  supabase: ReturnType<typeof createServerSupabaseClient>,
+  items: OrderItem[],
+): Promise<{ pricedItems: Array<Record<string, unknown>>; total: number } | { error: string }> {
+  const productIds = [...new Set(items.map((i) => i.product.id))]
+
+  const { data: products, error: productsError } = await supabase
+    .from('products')
+    .select('id,name,slug,description,category,base_price,images,is_available,is_featured,created_at')
+    .in('id', productIds)
+
+  if (productsError || !products) return { error: 'Could not verify product prices. Please try again.' }
+
+  const { data: options } = await supabase
+    .from('customisation_options')
+    .select('product_id, option_type, label, price_modifier')
+    .in('product_id', productIds)
+
+  const pricedItems: Array<Record<string, unknown>> = []
+  let total = 0
+
+  for (const item of items) {
+    const product = products.find((p) => p.id === item.product.id)
+    if (!product) return { error: 'One of the products in your cart no longer exists.' }
+    if (!product.is_available) return { error: `"${product.name}" is no longer available.` }
+
+    let unitPrice = product.base_price
+    for (const [type, label] of Object.entries(item.selectedOptions)) {
+      const opt = (options ?? []).find(
+        (o) => o.product_id === product.id && o.option_type === type && o.label === label,
+      )
+      if (!opt) return { error: `Invalid customisation option on "${product.name}".` }
+      unitPrice += opt.price_modifier
+    }
+
+    total += unitPrice * item.quantity
+    pricedItems.push({
+      product,
+      selectedOptions: item.selectedOptions,
+      quantity: item.quantity,
+      unitPrice,
+    })
+  }
+
+  return { pricedItems, total }
+}
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url)
@@ -56,9 +117,15 @@ export async function POST(req: Request) {
       return Response.json({ error: message }, { status: 400 })
     }
 
-    const { customer_name, customer_phone, items, total_price } = parsed.data
+    const { customer_name, customer_phone, items } = parsed.data
     const customer_id = (session.user as { id: string }).id
     const supabase    = createServerSupabaseClient()
+
+    // Recompute the total from DB prices — never trust the client's figure.
+    const priced = await priceOrderItems(supabase, items)
+    if ('error' in priced) {
+      return Response.json({ error: priced.error }, { status: 400 })
+    }
 
     // Use crypto random suffix to avoid sequential-count race conditions
     const suffix      = Math.floor(Math.random() * 100000).toString().padStart(5, '0')
@@ -69,8 +136,8 @@ export async function POST(req: Request) {
       customer_id,
       customer_name,
       customer_phone,
-      items,
-      total_price,
+      items:          priced.pricedItems,
+      total_price:    priced.total,
       status:         'pending',
     }).select().single()
 
