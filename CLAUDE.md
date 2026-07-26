@@ -20,12 +20,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 pnpm dev          # Start dev server on :3000
 pnpm build        # Production build
 pnpm lint         # ESLint (next/core-web-vitals + next/typescript)
+pnpm test         # Vitest (watch)
+pnpm test:run     # Vitest (single run) — what CI runs
 
 # Run a one-off script (e.g. seeding, schema checks)
 npx tsx scripts/<script-name>.ts
 ```
 
-No test runner is currently configured.
+Tests live in `__tests__/` (jsdom + Testing Library). CI (`.github/workflows/ci.yml`)
+runs lint, tests, and build on every push to `main` and every PR.
 
 ---
 
@@ -61,7 +64,13 @@ Middleware (`middleware.ts`) enforces these guards:
 
 ### Supabase Access Pattern
 
-All DB access is via the **service role key** (`createServerSupabaseClient` in `lib/supabase-server.ts`) — there is no RLS in use. Authorization is enforced entirely at the API route handler level. Never call `createServerSupabaseClient` from a client component.
+Writes and all sensitive reads go through the **service role key** (`createServerSupabaseClient` in `lib/supabase-server.ts`). Authorization is enforced at the API route handler level. Never call `createServerSupabaseClient` from a client component.
+
+`lib/supabase.ts` (anon key) is used **only for public catalog reads in server components** — it must not be imported by a client component, since the anon key reaches the browser. All mutations go through an API route.
+
+RLS is not yet enabled. A reviewed migration is drafted at
+`docs/migrations/2026-07-26-enable-rls.sql` but has **not been applied** — until
+it is, the anon key can read any table it can name.
 
 ### API Route Pattern
 
@@ -82,7 +91,19 @@ Stored as full Cloudinary URLs (`cloudinary_url` column) in the DB — not just 
 
 ### Email
 
-`lib/email.ts` sends via Resend. Templates live in `lib/templates/` as React Email components and are exported from `lib/templates/index.ts`. Available types are defined in the `emailType` const in `types/index.ts` (`WELCOME`, `VERIFY_EMAIL`, `PASSWORD_RESET`).
+`lib/email.ts` sends via Resend. Templates live in `lib/templates/` as React Email components and are exported from `lib/templates/index.ts`. Available types are defined in the `emailType` const in `types/index.ts` (`WELCOME`, `VERIFY_EMAIL`, `PASSWORD_RESET`, `BOOKING_CONFIRMATION`, `ORDER_CONFIRMATION`). Adding a template means updating both `emailType` and the switch in `lib/email-template.tsx`.
+
+### Money
+
+All prices are stored and displayed in **naira, not kobo**. `formatPrice()` in `lib/utils.ts` formats the raw integer directly — do not multiply or divide by 100.
+
+### Input validation
+
+Admin-managed API routes validate request bodies with the shared Zod schemas in `lib/validation.ts` via `parseBody(req, schema)`. Zod strips unknown keys, which is what prevents mass assignment — never pass a raw `await req.json()` into `.insert()` or `.update()`.
+
+### Caching
+
+Public content pages set `export const revalidate = 300` (ISR). Without it they prerender at build time and admin edits never reach the live site. `/shop` and `/shop/[slug]` are dynamic because `/shop` reads `searchParams`.
 
 ### Shared Types
 
