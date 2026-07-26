@@ -197,7 +197,7 @@ export interface sendEmailProps {
 export interface EmailTemplateProps {
   type: keyof typeof emailType | string,
   data: Record<string, unknown>,
-  props: any
+  props: Record<string, unknown>
 }
 
 export const emailType = {

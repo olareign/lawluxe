@@ -11,24 +11,37 @@ const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
 
 const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
+// Credentials must come from the environment — never hardcode them in a tracked file.
+// Usage: ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='<strong password>' npx tsx scripts/seed-admin.ts
 async function seedAdmin() {
-  const email = 'admin@lawluxenails.com'
-  const password = 'adminpassword123' // User should change this
-  const passwordHash = await bcrypt.hash(password, 10)
+  const email = process.env.ADMIN_EMAIL
+  const password = process.env.ADMIN_PASSWORD
+
+  if (!email || !password) {
+    console.error('Set ADMIN_EMAIL and ADMIN_PASSWORD env vars before running this script.')
+    process.exit(1)
+  }
+
+  if (password.length < 12) {
+    console.error('ADMIN_PASSWORD must be at least 12 characters.')
+    process.exit(1)
+  }
+
+  const passwordHash = await bcrypt.hash(password, 12)
 
   console.log(`Seeding admin user: ${email}...`)
 
   const { data, error } = await supabase
     .from('admin_users')
     .upsert({
-      email,
+      email: email.toLowerCase().trim(),
       password_hash: passwordHash,
     }, { onConflict: 'email' })
-    .select()
+    .select('id, email')
 
   if (error) {
     console.error('Error seeding admin:', error)
-    return
+    process.exit(1)
   }
 
   console.log('Admin user seeded successfully:', data)
