@@ -1,3 +1,81 @@
+# Lawluxe Nails
+
+An online shop and booking site for a nail care business. Customers can buy products, book appointments and manage their account. Staff run everything from a built-in admin dashboard.
+
+## Features
+
+**Storefront**
+
+- Shop with product pages and a cart.
+- Book an appointment: pick a service and an open time slot.
+- Pricing, services, gallery, reviews, FAQ and location pages.
+- Customer accounts: register, verify email, log in, reset password and view orders and bookings.
+- Order through WhatsApp from the cart.
+
+**Admin dashboard (`/admin`)**
+
+- Manage bookings, the schedule and time slots.
+- Manage orders, products, services, pricing and specialists.
+- Manage the gallery, testimonials, FAQs and location.
+- Separate admin login, kept apart from customer login.
+
+## Built with
+
+- Next.js 15 (App Router), React 19 and TypeScript
+- Tailwind CSS
+- Supabase (PostgreSQL)
+- NextAuth, with separate customer and admin sessions
+- Cloudinary for images
+- Resend and React Email for emails
+- Zustand for the cart
+- React Hook Form and Zod for forms
+- Vitest for tests
+
+## Run it locally
+
+1. Install the dependencies:
+
+   ```bash
+   pnpm install
+   ```
+
+2. Copy `.env.example` to `.env.local` and fill in your own values. The variables are:
+
+   ```
+   NEXT_PUBLIC_SUPABASE_URL=
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=
+   SUPABASE_SERVICE_ROLE_KEY=
+   NEXTAUTH_URL=
+   NEXTAUTH_SECRET=
+   NEXTAUTH_SECRET_CUSTOMER=
+   NEXTAUTH_SECRET_ADMIN=
+   NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=
+   CLOUDINARY_API_KEY=
+   CLOUDINARY_API_SECRET=
+   RESEND_API_KEY=
+   EMAIL_FROM=
+   NEXT_PUBLIC_APP_URL=
+   NEXT_PUBLIC_WHATSAPP_NUMBER=
+   ```
+
+3. Start the dev server:
+
+   ```bash
+   pnpm dev
+   ```
+
+## Scripts
+
+```bash
+pnpm dev        # dev server on port 3000
+pnpm build      # production build
+pnpm lint       # lint
+pnpm test       # tests in watch mode
+pnpm test:run   # tests once (used in CI)
+```
+
+---
+
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
 ## Getting Started
